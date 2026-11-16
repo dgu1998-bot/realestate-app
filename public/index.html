@@ -3,7 +3,17 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>더호반부동산 · 경산 아파트 브리핑</title>
+<meta name="description" content="경산시 아파트 실거래와 입지 분석을 한눈에 보는 더호반부동산 브리핑 대시보드">
 <link rel="stylesheet" href="./style.css">
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="theme-color" content="#0f7a56">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="더호반 브리핑">
 <style>
 .file-launch{display:none}
 .file-preview .file-launch{display:block;max-width:660px;margin:8vh auto;padding:24px}
@@ -14,6 +24,11 @@ if (location.protocol === 'file:') {
   document.documentElement.classList.add('file-preview');
 } else {
   import('./app.js?v=20261113-2');
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
 }
 </script>
 </head>

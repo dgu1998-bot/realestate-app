@@ -1,0 +1,20 @@
+{
+  "name": "더호반부동산 · 경산 아파트 브리핑",
+  "short_name": "더호반 브리핑",
+  "description": "경산시 아파트 실거래와 입지 분석을 한눈에 보는 대시보드",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f7f9f8",
+  "theme_color": "#0f7a56",
+  "categories": ["business", "finance", "utilities"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

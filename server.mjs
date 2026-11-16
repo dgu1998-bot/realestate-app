@@ -5,7 +5,17 @@ import { execFile } from 'node:child_process';
 const region = '47290';
 const cache = new Map();
 const credentials = { molit: process.env.MOLIT_API_KEY, reb: process.env.REB_API_KEY };
-const assets = { '/': ['index.html','text/html'], '/app.js': ['app.js','text/javascript'], '/style.css': ['style.css','text/css'] };
+const assets = {
+  '/': ['index.html','text/html'],
+  '/index.html': ['index.html','text/html'],
+  '/app.js': ['app.js','text/javascript'],
+  '/style.css': ['style.css','text/css'],
+  '/sw.js': ['sw.js','text/javascript'],
+  '/manifest.webmanifest': ['manifest.webmanifest','application/manifest+json'],
+  '/icon-192.png': ['icon-192.png','image/png'],
+  '/icon-512.png': ['icon-512.png','image/png'],
+  '/apple-touch-icon.png': ['apple-touch-icon.png','image/png']
+};
 const json = (res, data, status = 200) => {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
   res.end(JSON.stringify(data));
