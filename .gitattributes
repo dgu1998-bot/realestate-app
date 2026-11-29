@@ -1,7 +1,0 @@
-# Auto detect text files and perform LF normalization
-* text=auto
-
-# Binary assets — never apply text/EOL conversion
-*.png binary
-*.jpg binary
-*.ico binary

@@ -1,74 +1,103 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>더호반부동산 · 경산 아파트 브리핑</title>
-<meta name="description" content="경산시 아파트 실거래와 입지 분석을 한눈에 보는 더호반부동산 브리핑 대시보드">
-<link rel="stylesheet" href="./style.css">
-<link rel="manifest" href="./manifest.webmanifest">
-<meta name="theme-color" content="#0f7a56">
-<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
-<link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png">
-<link rel="apple-touch-icon" href="./apple-touch-icon.png">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="더호반 브리핑">
-<style>
-.file-launch{display:none}
-.file-preview .file-launch{display:block;max-width:660px;margin:8vh auto;padding:24px}
-.file-preview body>:not(.file-launch){display:none}
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#123d78">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <meta name="description" content="국토교통부 공개 API로 아파트 매매 실거래 신고자료를 조회합니다.">
+  <title>테스트 · 아파트 매매 실거래가 | 더호반부동산 053.853.1350</title>
+  <style>
+    :root{--ink:#152b4b;--muted:#63758e;--line:#ccdbef;--paper:#eaf2ff;--white:#fff;--green:#1d56a1;--green2:#2874d8;--mint:#e1f2ff;--gold:#f3bd62;--red:#b64e3f;--shadow:0 14px 44px rgba(20,62,115,.11)}
+    *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:ui-sans-serif,system-ui,-apple-system,"Noto Sans KR",sans-serif;font-size:15px;line-height:1.55}button,input,select{font:inherit}button{cursor:pointer}.shell{max-width:1180px;margin:auto;padding:0 28px}
+    header{background:linear-gradient(125deg,#123d78 0%,#1956a0 58%,#236bb7 100%);color:#f5f9ff;position:relative;overflow:hidden}header:after{content:"";position:absolute;width:360px;height:360px;border:1px solid rgba(255,255,255,.08);border-radius:50%;right:-40px;top:-210px;box-shadow:0 0 0 44px rgba(255,255,255,.025),0 0 0 88px rgba(255,255,255,.02)}.nav{height:90px;display:flex;align-items:center;justify-content:space-between;position:relative;z-index:1}.brand{display:flex;align-items:center;gap:13px;font-weight:800;letter-spacing:-.04em}.brand-mark{display:grid;place-items:center;width:50px;height:50px;background:#75cff1;color:#123d78;border-radius:14px;font-size:18px;flex:0 0 50px}.brand-mark svg{width:31px;height:31px}.brand > span:last-child{font-size:20px}.brand small{display:block;color:#c1dcfa;font-size:14px;letter-spacing:.04em;font-weight:700;line-height:1.35}.nav-actions{display:flex;align-items:center;gap:12px}.toplink{color:#d2e5fb;text-decoration:none;font-size:13px}.install-cta{height:36px;border:0;border-radius:9px;background:var(--gold);color:#17345e;padding:0 12px;font-size:12px;font-weight:800;white-space:nowrap}.install-cta:disabled{opacity:.7;cursor:default}.hero{padding:43px 0 62px;position:relative;z-index:1}.eyebrow{color:#c2e4ff;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}.hero h1{font-size:clamp(30px,4vw,48px);line-height:1.2;letter-spacing:-.06em;margin:13px 0 12px}.hero p{color:#d0e1f6;margin:0;max-width:640px;font-size:15px}.install-help{margin-top:12px!important;color:#ffe6b8!important;font-size:12px!important;max-width:640px}.install-help[hidden]{display:none}.hero-note{display:inline-flex;gap:8px;align-items:center;margin-top:22px;color:#dfedff;font-size:12px}.live-dot{width:7px;height:7px;background:#79e2c0;border-radius:50%;box-shadow:0 0 0 4px #79e2c022}
+    main{margin-top:-26px;position:relative;z-index:2;padding-bottom:56px}.panel{background:var(--white);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}.search-panel{padding:24px}.section-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}.section-head h2{font-size:17px;margin:0;letter-spacing:-.03em}.section-head span{color:var(--muted);font-size:12px}.fields{display:grid;grid-template-columns:1.15fr .9fr .9fr 1fr auto;gap:14px;align-items:end}.field label{display:block;font-size:12px;font-weight:700;color:#526985;margin:0 0 7px}.control{height:46px;width:100%;border:1px solid #c6d7ec;border-radius:10px;padding:0 12px;color:var(--ink);background:#fff;outline:none}.control:focus{border-color:var(--green2);box-shadow:0 0 0 3px #2874d81c}.code-wrap{position:relative}.code-wrap .control{padding-right:52px}.code-hint{position:absolute;right:11px;top:12px;font-size:11px;color:#8292a8}.subfilters{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:17px;padding:16px 0;border-top:1px solid #e3ebf5;border-bottom:1px solid #e3ebf5}.subfilters .control{height:42px;font-size:13px}.subfilter-note{grid-column:1/-1;margin:-4px 0 0;color:var(--muted);font-size:11px}.control:disabled{background:#eff4fb;color:#8292a8;cursor:not-allowed}.api-row{margin-top:17px;display:flex;align-items:end;gap:14px}.api-field{flex:1}.api-field input{letter-spacing:.03em}.save-key{height:46px;display:flex;gap:8px;align-items:center;color:#526985;font-size:12px;white-space:nowrap}.save-key input{accent-color:var(--green)}.primary{height:46px;border:0;border-radius:10px;background:linear-gradient(135deg,#1d56a1,#2874d8);color:white;font-weight:800;padding:0 22px;transition:.2s}.primary:hover{background:#164987;transform:translateY(-1px)}.primary:disabled{opacity:.65;cursor:wait;transform:none}.api-help{font-size:12px;color:var(--muted);margin:12px 0 0}.api-help a{color:#1d56a1;font-weight:700;text-decoration:none}.api-help a:hover{text-decoration:underline}
+    .results-head{display:flex;justify-content:space-between;align-items:end;margin:29px 2px 13px}.results-head h2{font-size:20px;margin:0;letter-spacing:-.04em}.results-head p{margin:4px 0 0;color:var(--muted);font-size:12px}.actions{display:flex;gap:8px}.secondary{border:1px solid var(--line);border-radius:9px;background:#fff;color:#294568;padding:9px 12px;font-size:12px;font-weight:700}.secondary:disabled{opacity:.45;cursor:not-allowed}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}.stat{padding:17px 19px}.stat-label{font-size:12px;color:var(--muted);font-weight:600}.stat-value{font-size:23px;font-weight:800;letter-spacing:-.045em;margin-top:4px}.stat-value small{font-size:12px;font-weight:600;color:#63758e;letter-spacing:0}.results{overflow:hidden}.table-tools{padding:14px 18px;border-bottom:1px solid #e3ebf5;display:flex;gap:10px;align-items:center;justify-content:space-between}.table-tools .filter{max-width:320px;height:38px;font-size:13px}.count{font-size:12px;color:var(--muted)}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:760px}thead th{background:#edf5ff;color:#5c7190;text-align:left;font-weight:700;font-size:11px;padding:12px 15px;white-space:nowrap}tbody td{padding:14px 15px;border-top:1px solid #e3ebf5;font-size:13px;white-space:nowrap}tbody tr:hover{background:#f4f8ff}.apt-name{font-weight:800;color:#1b4e88}.subtext{display:block;color:#8292a8;font-size:11px;margin-top:2px}.price{font-size:14px;font-weight:800;color:#184b83}.empty{padding:50px 20px;text-align:center;color:var(--muted)}.empty-icon{display:grid;place-items:center;width:54px;height:54px;margin:0 auto 10px;border-radius:16px;background:#e5f1ff;color:#2874d8}.empty strong{display:block;color:#355374;font-size:14px;margin-bottom:5px}.empty p{margin:0;font-size:12px}.status{display:none;padding:13px 16px;border-radius:10px;font-size:13px;margin-top:13px}.status.show{display:block}.status.info{background:#edf5ff;color:#285a95}.status.error{background:#fff0ed;color:#9a382c}.status.success{background:#e8f5ff;color:#205d99}.notice{display:flex;gap:10px;padding:15px 17px;margin-top:15px;color:#647995;font-size:12px;line-height:1.6}.notice b{color:#3d5878}.notice-mark{color:#1d56a1;font-weight:900}footer{border-top:1px solid var(--line);padding:23px 0 35px;color:#8292a8;font-size:11px}footer .foot-inner{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}footer a{color:#34577f;text-decoration:none}
+    @media(max-width:850px){.fields{grid-template-columns:1fr 1fr}.fields .primary{width:100%}.subfilters{grid-template-columns:1fr 1fr}.api-row{flex-wrap:wrap}.api-field{min-width:220px}.save-key{margin-right:auto}.stats{gap:9px}.stat{padding:15px}}
+    @media(max-width:560px){.shell{padding:0 16px}.nav{height:78px}.brand-mark{width:46px;height:46px;flex-basis:46px}.brand-mark svg{width:29px;height:29px}.brand > span:last-child{font-size:18px}.brand small{font-size:13px}.nav-actions{gap:8px}.toplink{display:none}.install-cta{height:34px;padding:0 10px}.hero{padding:34px 0 52px}.hero p{font-size:13px}.search-panel{padding:18px 15px}.section-head{align-items:start;gap:8px}.section-head span{text-align:right;font-size:11px}.fields,.subfilters{grid-template-columns:1fr}.api-row{align-items:stretch;gap:10px}.api-field{flex-basis:100%}.save-key{margin-right:0}.api-row .primary{width:100%}.results-head{align-items:start;flex-direction:column;gap:12px}.actions{width:100%}.actions button{flex:1}.stats{grid-template-columns:1fr 1fr}.stat:last-child{grid-column:span 2}.stat-value{font-size:20px}.table-tools{align-items:stretch;flex-direction:column}.table-tools .filter{max-width:none}.foot-inner{flex-direction:column}}
+      @media(max-width:380px){.shell{padding:0 12px}.brand{gap:9px}.brand-mark{width:44px;height:44px;flex-basis:44px}.brand > span:last-child{font-size:17px}.brand small{font-size:12px}.install-cta{font-size:11px;padding:0 8px}}
 </style>
-<script>
-if (location.protocol === 'file:') {
-  document.documentElement.classList.add('file-preview');
-} else {
-  import('./app.js?v=20261113-2');
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
-    });
-  }
-}
-</script>
 </head>
 <body>
-<section class="file-launch panel">
-<h1>경산 아파트 브리핑 실행</h1>
-<p>프로젝트 폴더의 <strong>대시보드 실행.cmd</strong>를 더블클릭하면 서버가 시작되고 브라우저가 열립니다.</p>
-<p>터미널에서 <code>npm start</code>로 실행했다면 <a class="textButton" href="http://127.0.0.1:3000/">대시보드 열기 ↗</a>를 누르세요.</p>
-</section>
-<header class="top"><div class="bar"><a class="brand" href="#"><span class="logo" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><path d="M6 35 18 22l6 6 9-10 9 17H6Z" fill="#d7f0cd"/><path d="M16 32V16l8-7 8 7v16M24 18v4m0 4v4" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>더호반부동산<small>경산시 아파트 전문</small></span></a><nav><a href="#market">실거래 현황</a><a href="#recommend">추천매물</a><a href="#location">입지 분석</a></nav><div class="contact">Tel. 053.853.1350 <button id="settings" type="button" class="icon" aria-label="API 설정" title="API 설정">⚙</button></div></div></header>
-<main>
-<section class="intro"><div><p class="eyebrow"><span></span> 경상북도 경산시</p><h1>경산 아파트 브리핑</h1><p>단지별 실거래와 주변 생활환경을 한눈에 살펴보세요.</p></div><span id="modeLabel" class="pill">데이터 확인 중</span></section>
-<form id="filters" class="panel filters">
-<label>지역<select id="district"></select></label>
-<fieldset><legend>조회 단위</legend><div id="period" class="seg"><button type="button" data-period="weekly">주간</button><button type="button" data-period="monthly">월간</button><button type="button" data-period="custom">직접 지정</button></div></fieldset>
-<label>시작일<input type="date" id="start" required></label>
-<label>종료일<input type="date" id="end" required></label>
-<button class="primary" type="submit">조회</button>
-</form>
-<p id="notice" class="notice" role="status"></p>
-<section class="metrics" aria-label="시장 지표">
-<article class="panel metric"><div><span class="symbol">↗</span> 선택 기간 거래</div><strong id="count">—</strong><small id="countNote">계약일 기준</small></article>
-<article class="panel metric"><div><span class="symbol">₩</span> <span id="medianTitle">매매 중위가</span></div><strong id="median">—</strong><small id="medianNote">선택 지역 · 거래 유형 기준</small></article>
-<article class="panel metric"><div><span class="symbol">▤</span> 거래 단지</div><strong id="complexes">—</strong><small>조회 기간에 신고된 단지</small></article>
-<article class="panel metric"><div><span class="symbol">⌁</span> 경산시 아파트 매매가격지수</div><strong id="indexValue">—</strong><small id="indexNote">한국부동산원 · 월간</small></article>
-</section>
-<section id="market" class="section">
-<div class="sectionHead"><div><p class="eyebrow">실거래 현황</p><h2>아파트 거래 Top 10</h2><p id="marketSubtitle">계약일 기준 신고 건수 순</p></div><div id="kinds" class="seg" aria-label="거래 유형"><button data-kind="매매">매매</button><button data-kind="전세">전세</button><button data-kind="월세">월세</button></div></div>
-<div class="marketGrid">
-<article class="panel ranking"><div class="panelHead"><h3>단지 순위</h3><span id="rankCount" class="muted"></span></div><div id="ranking"></div><button id="expandRank" class="textButton" type="button" hidden></button></article>
-<article class="panel mapPanel"><div class="panelHead"><div><h3 id="mapTitle">단지 위치</h3><p id="mapAddress" class="muted"></p></div><a id="mapLink" class="textButton" target="_blank" rel="noopener" hidden>지도 검색 ↗</a></div><div id="map" class="map"></div><div id="recent" class="recent"></div></article>
-</div>
-</section>
-<section id="location" class="section"><div class="sectionHead"><div><p class="eyebrow">생활환경</p><h2>단지 입지 분석</h2><p id="locationSubtitle">단지를 선택하면 주변 정보를 표시합니다.</p></div></div><div id="locationGrid" class="locationGrid"></div></section>
-<section class="section"><div class="sectionHead"><div><p class="eyebrow">시장 지표</p><h2>거래량 흐름</h2><p id="chartNote">선택 지역 · 계약일 기준</p></div></div><div id="chart" class="panel chart"></div></section>
-<section id="recommend" class="section"><div class="sectionHead"><div><p class="eyebrow">중개사 추천</p><h2>추천매물</h2><p>샘플 4건과 이 브라우저에서 추가한 매물을 볼 수 있습니다.</p></div><button id="addListing" type="button" class="primary">＋ 매물 추가</button></div><div id="listings" class="listingGrid"></div></section>
-</main>
-<footer><div><strong>더호반부동산</strong><span>Tel. 053.853.1350</span></div><div class="sources"><a href="https://rt.molit.go.kr/" target="_blank" rel="noopener">국토교통부 실거래가</a><a href="https://www.reb.or.kr/r-one/" target="_blank" rel="noopener">한국부동산원 R-ONE</a><a href="https://stat.molit.go.kr/" target="_blank" rel="noopener">국토교통 통계누리 · 미분양</a><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a></div></footer>
-<dialog id="settingsDialog"><form id="apiForm"><header><h2>공공데이터 연결</h2><button type="button" class="icon close" aria-label="닫기">×</button></header><p>키는 로컬 서버 메모리에 보관됩니다. 서버를 재시작해도 연결을 유지하려면 로컬 환경변수를 설정하세요.</p><label>공공데이터포털 API 키<input name="molit" type="password" autocomplete="off" placeholder="키 입력"></label><label>한국부동산원 API 키<input name="reb" type="password" autocomplete="off" placeholder="키 입력"></label><p id="apiStatus" role="status"></p><button type="submit" class="primary">연결 저장</button></form></dialog>
-<dialog id="listingDialog"><form id="listingForm"><header><h2>추천매물 추가</h2><button type="button" class="icon close" aria-label="닫기">×</button></header><label>아파트명<input name="name" maxlength="70" required></label><label>법정동 또는 읍·면·리<input name="dong" maxlength="35" required placeholder="예: 중산동, 하양읍 서사리"></label><label>지번<input name="jibun" maxlength="30" placeholder="예: 655"></label><div class="formRow"><label>거래 유형<select name="kind"><option>매매</option><option>전세</option><option>월세</option></select></label><label>전용면적 (㎡)<input name="area" type="number" min="1" step=".01" required></label></div><label>매매가 또는 보증금 (만원)<input name="amount" type="number" min="0" required></label><label id="rentField" hidden>월세 (만원)<input name="monthly" type="number" min="1"></label><label>매물 소개<input name="note" maxlength="100" placeholder="예: 남향, 입주일 협의"></label><button type="submit" class="primary">매물 저장</button></form></dialog>
+  <header>
+    <div class="shell">
+      <nav class="nav"><div class="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="27" height="27" fill="none"><path d="M5 21V4.5A1.5 1.5 0 0 1 6.5 3h11A1.5 1.5 0 0 1 19 4.5V21M3 21h18M9 7h2v2H9zm4 0h2v2h-2zM9 11h2v2H9zm4 0h2v2h-2zm-4 4h2v2H9zm4 0h2v2h-2zm-2 6v-3h2v3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>아파트 매매 실거래가<small>더호반부동산 053.853.1350</small></span></div><div class="nav-actions"><button class="install-cta" id="installAppBtn" type="button">앱 설치 ↓</button><a class="toplink" href="https://www.data.go.kr/data/15126469/openapi.do" target="_blank" rel="noopener">데이터 출처 ↗</a></div></nav>
+      <div class="hero"><div class="eyebrow">Actual transaction · Apartment</div><h1>신고된 거래를<br>한눈에 확인하세요.</h1><p>지역과 계약월을 선택하면 국토교통부에 신고된 아파트 매매 실거래 자료를 불러옵니다.</p><p class="install-help" id="installHelp" role="status" aria-live="polite" hidden>Chrome에서 페이지를 열고 메뉴(⋮)에서 ‘앱 설치’ 또는 ‘홈 화면에 추가’를 선택하세요. ChatGPT 안에서 열었다면 Chrome으로 열어 주세요.</p><div class="hero-note"><span class="live-dot"></span> 국토교통부 공개 API 연결</div></div>
+    </div>
+  </header>
+  <main class="shell">
+    <section class="panel search-panel" aria-labelledby="search-title">
+      <div class="section-head"><h2 id="search-title">조회 조건</h2><span>시·군·구 단위로 조회합니다</span></div>
+      <form id="searchForm">
+        <div class="fields">
+          <div class="field"><label for="city">시·군·구</label><select class="control" id="city"><optgroup label="경상북도"><option value="47290">경북 경산시</option></optgroup><optgroup label="대구광역시"><option value="27110">중구</option><option value="27140">동구</option><option value="27170">서구</option><option value="27200">남구</option><option value="27230">북구</option><option value="27260">수성구</option><option value="27290">달서구</option><option value="27710">달성군</option><option value="27720">군위군</option></optgroup><option value="custom">다른 지역 코드 입력</option></select></div>
+          <div class="field"><label for="monthFrom">계약월 시작</label><input class="control" id="monthFrom" type="month" required></div>
+          <div class="field"><label for="monthTo">계약월 종료</label><input class="control" id="monthTo" type="month" required></div>
+          <div class="field"><label for="region">법정동 지역코드 (5자리)</label><input class="control" id="region" inputmode="numeric" maxlength="5" value="47290" placeholder="예: 47290" required></div>
+          <button class="primary" id="searchBtn" type="submit">실거래 조회 <span aria-hidden="true">→</span></button>
+        </div>
+        <div class="subfilters" aria-label="세부 지역 및 단지 필터">
+          <div class="field"><label for="legalAreaFilter">읍·면·동·리 (법정동)</label><select class="control" id="legalAreaFilter" disabled><option value="">먼저 시·군·구 자료를 조회하세요</option></select></div>
+
+          <div class="field"><label for="complexFilter">아파트 단지</label><select class="control" id="complexFilter" disabled><option value="">조회 후 선택</option></select></div>
+          <div class="field"><label for="areaFilter">전용면적</label><select class="control" id="areaFilter" disabled><option value="">먼저 아파트 단지를 선택하세요</option></select></div>
+          <p class="subfilter-note">시작월부터 종료월까지 자료를 불러온 뒤, 법정동·아파트 단지·전용면적 순으로 결과를 좁혀볼 수 있습니다.</p>
+        </div>
+        <p class="api-help">인증키는 서버에서 안전하게 관리하며 조회할 때 화면이나 브라우저로 전달되지 않습니다. <a href="https://www.data.go.kr/data/15126469/openapi.do" target="_blank" rel="noopener">자료 제공: 공공데이터포털 ↗</a></p>
+      </form>
+      <div id="status" class="status" role="status" aria-live="polite"></div>
+    </section>
+
+    <div class="results-head"><div><h2>거래 내역</h2><p id="resultCaption">조회 조건을 입력하고 검색해 주세요.</p></div><div class="actions"><button class="secondary" id="resetBtn" type="button">조건 초기화</button><button class="secondary" id="csvBtn" type="button" disabled>CSV 다운로드 ↓</button></div></div>
+    <section class="stats" aria-label="조회 요약">
+      <div class="panel stat"><div class="stat-label">조회된 거래</div><div class="stat-value" id="statCount">— <small>건</small></div></div>
+      <div class="panel stat"><div class="stat-label">평균 거래금액</div><div class="stat-value" id="statAvg">— <small>만원</small></div></div>
+      <div class="panel stat"><div class="stat-label">가장 최근 계약</div><div class="stat-value" id="statRecent">—</div></div>
+    </section>
+    <section class="panel results">
+      <div class="table-tools"><input class="control filter" id="aptFilter" placeholder="아파트명으로 결과 필터링" aria-label="아파트명으로 결과 필터링" disabled><span class="count" id="shownCount">0건 표시</span></div>
+      <div class="table-wrap"><table><thead><tr><th>아파트</th><th>거래금액</th><th>계약일</th><th>전용면적</th><th>층</th><th>법정동 / 아파트 동</th><th>준공연도</th></tr></thead><tbody id="rows"></tbody></table></div>
+      <div class="empty" id="empty"><div class="empty-icon" aria-hidden="true"><svg viewBox="0 0 32 32" width="34" height="34" fill="none"><path d="M7 28V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v21M4 28h24" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M11 10h3v3h-3zm7 0h3v3h-3zm-7 6h3v3h-3zm7 0h3v3h-3zm-3 12v-5h3v5" fill="currentColor"/></svg></div><strong>아직 조회 결과가 없습니다</strong><p>지역코드와 계약월을 입력한 뒤 실거래를 조회하세요.</p></div>
+    </section>
+    <aside class="panel notice"><span class="notice-mark">i</span><span><b>자료 이용 안내</b><br>이 화면은 국토교통부 공개 API 응답을 보기 쉽게 정리합니다. 신고 자료의 수정·공개 시점에 따라 결과가 달라질 수 있으며, 공개 자료는 개인정보 보호를 위해 일부 항목이 제공되지 않을 수 있습니다. 계약 및 권리 확인은 별도 서류로 확인해 주세요.</span></aside>
+  </main>
+  <footer><div class="shell foot-inner"><span>자료 제공: <a href="https://www.data.go.kr/data/15126469/openapi.do" target="_blank" rel="noopener">국토교통부 아파트 매매 실거래가 자료</a></span><span>인증키는 서버에서 관리되며 브라우저에 저장되지 않습니다.</span></div></footer>
+  <script>
+    const $=id=>document.getElementById(id);let allTrades=[],visibleTrades=[];
+    let deferredInstallPrompt=null;const isStandalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+    if(isStandalone){$('installAppBtn').textContent='앱 설치됨';$('installAppBtn').disabled=true}
+    window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();deferredInstallPrompt=event;$('installHelp').hidden=true});
+    $('installAppBtn').addEventListener('click',async()=>{if(isStandalone){$('installHelp').textContent='아파트 매매 실거래가 앱이 이미 설치되어 있어요.';$('installHelp').hidden=false;return}if(!deferredInstallPrompt){$('installHelp').hidden=false;return}deferredInstallPrompt.prompt();const choice=await deferredInstallPrompt.userChoice;deferredInstallPrompt=null;if(choice.outcome==='accepted'){$('installAppBtn').textContent='설치됨';$('installHelp').textContent='설치가 진행됩니다. 홈 화면에서 아파트 매매 실거래가를 열어 주세요.'}else $('installHelp').textContent='설치가 취소됐어요. 필요하면 앱 설치 버튼을 다시 눌러 주세요.';$('installHelp').hidden=false});
+    window.addEventListener('appinstalled',()=>{$('installAppBtn').textContent='앱 설치됨';$('installAppBtn').disabled=true;$('installHelp').textContent='아파트 매매 실거래가 앱이 설치됐어요. 홈 화면에서 앱을 열 수 있습니다.';$('installHelp').hidden=false});
+    const now=new Date();const thisMonth=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;$('monthFrom').value=thisMonth;$('monthTo').value=thisMonth;
+    localStorage.removeItem('aptTradeKey');
+    $('city').addEventListener('change',()=>{if($('city').value!=='custom')$('region').value=$('city').value;else{$('region').value='';$('region').focus()}});
+    $('region').addEventListener('input',()=>{$('region').value=$('region').value.replace(/\D/g,'').slice(0,5);if($('region').value!==$('city').value)$('city').value='custom'});
+    function setStatus(message,type='info'){const el=$('status');el.textContent=message;el.className=`status show ${type}`}
+    function clean(t){return (t||'').trim().replace(/\s+/g,' ')}
+    function formatWon(raw){const n=Number(String(raw||'').replaceAll(',','').trim());return Number.isFinite(n)?`${n.toLocaleString('ko-KR')}만원`:'-'}
+    function val(node,tag){return clean(node.getElementsByTagName(tag)[0]?.textContent||'')}
+    function parseXml(xml){const doc=new DOMParser().parseFromString(xml,'text/xml');const parseErr=doc.querySelector('parsererror');if(parseErr)throw Error('API 응답을 읽지 못했습니다. 인증키와 API 응답 형식을 확인해 주세요.');const code=val(doc,'returnReasonCode')||val(doc,'resultCode'),msg=val(doc,'returnAuthMsg')||val(doc,'errMsg')||val(doc,'resultMsg');if(code&&!['0','00','000'].includes(code))throw Error(`${msg||'API 오류'} (코드 ${code})`);return [...doc.getElementsByTagName('item')].map(item=>{const legalArea=val(item,'umdNm');return{apt:val(item,'aptNm'),price:val(item,'dealAmount'),date:`${val(item,'dealYear')}.${String(val(item,'dealMonth')).padStart(2,'0')}.${String(val(item,'dealDay')).padStart(2,'0')}`,sortDate:`${val(item,'dealYear')}${String(val(item,'dealMonth')).padStart(2,'0')}${String(val(item,'dealDay')).padStart(2,'0')}`,area:val(item,'excluUseAr'),floor:val(item,'floor'),legalArea,dong:[legalArea,val(item,'aptDong')].filter(Boolean).join(' · '),built:val(item,'buildYear'),cancel:val(item,'cdealType')}}).filter(x=>x.apt)}
+    function render(list){const body=$('rows');body.replaceChildren();for(const x of list){const tr=document.createElement('tr');const vals=[{text:x.apt,cls:'apt-name'},{text:formatWon(x.price),cls:'price'},{text:x.date},{text:x.area?`${Number(x.area).toLocaleString('ko-KR')}㎡`:'-'},{text:x.floor?`${x.floor}층`:'-'},{text:x.dong||'-'},{text:x.built||'-'}];vals.forEach((v,i)=>{const td=document.createElement('td');td.textContent=v.text;if(v.cls)td.className=v.cls;if(i===0&&x.cancel){const sub=document.createElement('span');sub.className='subtext';sub.textContent=`해제 신고${x.cancel==='O'?' · 해제':''}`;td.appendChild(sub)}tr.appendChild(td)});body.appendChild(tr)}$('empty').style.display=list.length?'none':'block';$('shownCount').textContent=`${list.length.toLocaleString('ko-KR')}건 표시`;}
+    function updateSummary(data){$('statCount').innerHTML=`${data.length.toLocaleString('ko-KR')} <small>건</small>`;const amounts=data.map(x=>Number(String(x.price).replaceAll(',',''))).filter(Number.isFinite);const avg=amounts.length?Math.round(amounts.reduce((a,b)=>a+b,0)/amounts.length):null;$('statAvg').innerHTML=avg===null?'— <small>만원</small>':`${avg.toLocaleString('ko-KR')} <small>만원</small>`;$('statRecent').textContent=data[0]?.date||'—';$('csvBtn').disabled=!data.length;$('aptFilter').disabled=!allTrades.length}
+    function resetDropdown(elId,label){const el=$(elId);el.replaceChildren(new Option(label,''));el.disabled=true}
+    function fillDropdown(elId,label,values){const el=$(elId);el.replaceChildren(new Option(label,''));[...new Set(values.filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko')).forEach(v=>el.add(new Option(v,v)));el.disabled=el.options.length<=1}
+    function formatArea(raw){const n=Number(raw);return Number.isFinite(n)?`${n.toLocaleString('ko-KR',{maximumFractionDigits:2})}㎡`:raw}
+    function fillAreaDropdown(values,enabled){const el=$('areaFilter');el.replaceChildren(new Option(enabled?'전체 전용면적':'먼저 아파트 단지를 선택하세요',''));if(enabled)[...new Set(values.filter(Boolean))].sort((a,b)=>Number(a)-Number(b)).forEach(v=>el.add(new Option(formatArea(v),v)));el.disabled=!enabled||el.options.length<=1}
+    function fillSubfilters(){const selectedArea=$('legalAreaFilter').value,selectedComplex=$('complexFilter').value,selectedSize=$('areaFilter').value;fillDropdown('legalAreaFilter','전체 읍·면·동·리',allTrades.map(x=>x.legalArea));if(selectedArea&&[...$('legalAreaFilter').options].some(o=>o.value===selectedArea))$('legalAreaFilter').value=selectedArea;const area=$('legalAreaFilter').value,areaTrades=area?allTrades.filter(x=>x.legalArea===area):allTrades;fillDropdown('complexFilter','전체 아파트 단지',areaTrades.map(x=>x.apt));if(selectedComplex&&areaTrades.some(x=>x.apt===selectedComplex))$('complexFilter').value=selectedComplex;const complex=$('complexFilter').value,complexTrades=complex?areaTrades.filter(x=>x.apt===complex):[];fillAreaDropdown(complexTrades.map(x=>x.area),Boolean(complex));if(selectedSize&&complexTrades.some(x=>x.area===selectedSize))$('areaFilter').value=selectedSize;}
+    function applyFilters(){let rows=allTrades;const legalArea=$('legalAreaFilter').value,apt=$('complexFilter').value,area=$('areaFilter').value,q=$('aptFilter').value.trim().toLowerCase();if(legalArea)rows=rows.filter(x=>x.legalArea===legalArea);if(apt)rows=rows.filter(x=>x.apt===apt);if(area)rows=rows.filter(x=>x.area===area);if(q)rows=rows.filter(x=>x.apt.toLowerCase().includes(q));visibleTrades=rows;render(rows);updateSummary(rows)}
+    function monthsBetween(start,end){const [sy,sm]=start.split('-').map(Number),[ey,em]=end.split('-').map(Number),months=[];for(let y=sy,m=sm;y<ey||(y===ey&&m<=em);){months.push(`${y}${String(m).padStart(2,'0')}`);if(++m===13){m=1;y++}}return months}
+    async function fetchMonthTrades(code,month){const pageSize=1000;const getPage=async pageNo=>{const res=await fetch('/api/trades',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/xml, text/xml'},body:JSON.stringify({code,month,pageNo,numOfRows:pageSize})});const body=await res.text();if(!res.ok){let message=`서버 조회 실패 (HTTP ${res.status})`;try{message=JSON.parse(body).message||message}catch{}throw Error(message)}return body};const first=await getPage(1),doc=new DOMParser().parseFromString(first,'text/xml'),total=Number(val(doc,'totalCount')),pageCount=Number.isFinite(total)&&total>pageSize?Math.ceil(total/pageSize):1;const rest=await Promise.all(Array.from({length:pageCount-1},(_,i)=>getPage(i+2)));return [first,...rest].flatMap(parseXml)}
+    $('searchForm').addEventListener('submit',async e=>{e.preventDefault();const code=$('region').value.trim(),from=$('monthFrom').value,to=$('monthTo').value;if(!/^\d{5}$/.test(code)){setStatus('지역코드는 5자리 숫자로 입력해 주세요.','error');return}if(!/^\d{4}-\d{2}$/.test(from)||!/^[0-9]{4}-[0-9]{2}$/.test(to)){setStatus('조회 시작월과 종료월을 선택해 주세요.','error');return}if(from>to){setStatus('조회 시작월은 종료월보다 늦을 수 없습니다.','error');return}const btn=$('searchBtn'),months=monthsBetween(from,to);btn.disabled=true;btn.textContent='조회 중…';let collected=[];try{for(let i=0;i<months.length;i+=4){const batch=months.slice(i,i+4);setStatus(`국토교통부 API에서 신고자료를 불러오고 있습니다. (${Math.min(i+batch.length,months.length)}/${months.length}개월)`);const results=await Promise.all(batch.map(month=>fetchMonthTrades(code,month)));collected.push(...results.flat())}allTrades=collected.sort((a,b)=>b.sortDate.localeCompare(a.sortDate));$('aptFilter').value='';$('legalAreaFilter').value='';$('complexFilter').value='';$('areaFilter').value='';fillSubfilters();applyFilters();const fromLabel=`${from.slice(0,4)}년 ${Number(from.slice(5))}월`,toLabel=`${to.slice(0,4)}년 ${Number(to.slice(5))}월`;$('resultCaption').textContent=`${code} · ${fromLabel} ~ ${toLabel} 신고자료`;setStatus(allTrades.length?`${allTrades.length.toLocaleString('ko-KR')}건의 거래 자료를 불러왔습니다.`:'해당 기간의 신고 자료가 없습니다. 공개 시점이나 조회 조건을 확인해 주세요.',allTrades.length?'success':'info')}catch(err){allTrades=[];visibleTrades=[];resetDropdown('legalAreaFilter','먼저 시·군·구 자료를 조회하세요');resetDropdown('complexFilter','조회 후 선택');resetDropdown('areaFilter','먼저 아파트 단지를 선택하세요');render([]);updateSummary([]);const msg=err instanceof TypeError?'서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.':err.message;setStatus(msg,'error')}finally{btn.disabled=false;btn.innerHTML='실거래 조회 <span aria-hidden="true">→</span>'}});
+    $('legalAreaFilter').addEventListener('change',()=>{$('complexFilter').value='';$('areaFilter').value='';fillSubfilters();applyFilters()});$('complexFilter').addEventListener('change',()=>{$('areaFilter').value='';fillSubfilters();applyFilters()});$('areaFilter').addEventListener('change',applyFilters);
+    $('aptFilter').addEventListener('input',applyFilters);
+    $('resetBtn').addEventListener('click',()=>{allTrades=[];visibleTrades=[];$('region').value='47290';$('city').value='47290';$('monthFrom').value=thisMonth;$('monthTo').value=thisMonth;$('aptFilter').value='';resetDropdown('legalAreaFilter','먼저 시·군·구 자료를 조회하세요');resetDropdown('complexFilter','조회 후 선택');resetDropdown('areaFilter','먼저 아파트 단지를 선택하세요');$('resultCaption').textContent='조회 조건을 입력하고 검색해 주세요.';render([]);updateSummary([]);$('status').className='status';$('status').textContent=''});
+    $('csvBtn').addEventListener('click',()=>{const header=['아파트명','거래금액(만원)','계약일','전용면적(㎡)','층','법정동','준공연도','해제신고'];const esc=v=>`"${String(v??'').replaceAll('"','""')}"`;const rows=[header,...visibleTrades.map(x=>[x.apt,x.price,x.date,x.area,x.floor,x.dong,x.built,x.cancel?'Y':'N'])].map(r=>r.map(esc).join(',')).join('\r\n');const blob=new Blob(['\uFEFF'+rows],{type:'text/csv;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`아파트실거래_${$('region').value}_${$('monthFrom').value}_${$('monthTo').value}.csv`;a.click();URL.revokeObjectURL(a.href)});
+  </script>
+  <script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));</script>
 </body>
 </html>
-
