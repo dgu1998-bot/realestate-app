@@ -10,12 +10,12 @@ test('gateway error 04 is detected rather than reported as no trades', () => {
  assert.equal(normalizeKey('abc%2Bdef%3D'), 'abc+def=');
 });
 test('handler separates missing key, validation, upstream error and successful empty data', async () => {
- const priorKey=process.env.PUBLIC_DATA_SERVICE_KEY, priorFetch=globalThis.fetch;
+ const priorKey=process.env.DATA_GO_KR_SERVICE_KEY, priorFetch=globalThis.fetch;
  try {
-  delete process.env.PUBLIC_DATA_SERVICE_KEY;
+  delete process.env.DATA_GO_KR_SERVICE_KEY;
   let r=response(); await handler(req,r); assert.equal(r.statusCode,503);
   r=response(); await handler({...req,body:{code:'bad',month:'202613'}},r); assert.equal(r.statusCode,400);
-  process.env.PUBLIC_DATA_SERVICE_KEY='unit%2Bsecret';
+  process.env.DATA_GO_KR_SERVICE_KEY='unit%2Bsecret';
   globalThis.fetch=async url=>{ assert.equal(new URL(url).searchParams.get('serviceKey'),'unit+secret'); return new Response('<OpenAPI_ServiceResponse><returnReasonCode>04</returnReasonCode></OpenAPI_ServiceResponse>'); };
   r=response(); await handler(req,r); assert.equal(r.statusCode,502); assert.equal(r.body.upstreamCode,'04'); assert.ok(!JSON.stringify(r.body).includes('unit'));
   globalThis.fetch=async()=>new Response('<response><header><resultCode>000</resultCode></header><body><items/><totalCount>0</totalCount></body></response>');
@@ -24,7 +24,7 @@ test('handler separates missing key, validation, upstream error and successful e
   r=response(); await handler(req,r); assert.equal(r.statusCode,502);
   globalThis.fetch=async()=>{throw new DOMException('request secret URL','TimeoutError')};
   r=response(); await handler(req,r); assert.equal(r.statusCode,502); assert.ok(!JSON.stringify(r.body).includes('secret'));
- } finally { globalThis.fetch=priorFetch; if(priorKey===undefined)delete process.env.PUBLIC_DATA_SERVICE_KEY;else process.env.PUBLIC_DATA_SERVICE_KEY=priorKey; }
+ } finally { globalThis.fetch=priorFetch; if(priorKey===undefined)delete process.env.DATA_GO_KR_SERVICE_KEY;else process.env.DATA_GO_KR_SERVICE_KEY=priorKey; }
 });
 test('browser scripts compile and recognize gateway error fields',()=>{
  const html=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
