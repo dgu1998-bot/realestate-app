@@ -6,6 +6,6 @@
 - `api/trades.js`: Vercel Node.js 조회 함수. 인증키는 서버에서만 사용합니다.
 - `npm test`: 오류 응답·입력 검증·인증키 처리 검사
 
-Vercel 환경변수에 `PUBLIC_DATA_SERVICE_KEY`를 Preview 대상으로 설정한 후 다시 배포하세요. 공공데이터포털에서 발급한 일반 인증키를 사용합니다. 키를 GitHub에 커밋하지 마세요.
+Vercel 환경변수에 `DATA_GO_KR_SERVICE_KEY`를 Production·Preview 대상으로 설정한 후 다시 배포하세요. 공공데이터포털에서 발급한 일반 인증키를 사용합니다. 키를 GitHub에 커밋하지 마세요.
 
 오류 04 등 공공데이터 오류를 정상적인 거래 0건과 구분하며, 연결 시간 제한을 적용했습니다. Vercel 서버는 서울(icn1) 리전으로 설정했습니다. 정상 조회 여부는 유효한 키를 설정한 배포에서 확인해야 합니다.
