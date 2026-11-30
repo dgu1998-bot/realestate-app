@@ -19,7 +19,7 @@ export default async function handler(req, res) {
   try { input = typeof req.body === 'string' ? JSON.parse(req.body) : req.body; } catch { return fail(400, '조회 조건을 읽지 못했습니다.'); }
   const { code, month, pageNo = 1 } = input || {};
   if (!/^\d{5}$/.test(String(code)) || !/^\d{4}(0[1-9]|1[0-2])$/.test(String(month)) || !Number.isInteger(pageNo) || pageNo < 1 || pageNo > 100) return fail(400, '지역코드·계약월·페이지를 확인해 주세요.');
-  const secret = process.env.PUBLIC_DATA_SERVICE_KEY;
+  const secret = process.env.DATA_GO_KR_SERVICE_KEY;
   if (!secret?.trim()) return fail(503, '테스트 서버에 공공데이터 인증키 설정이 필요합니다.', { errorCode: 'MISSING_SERVICE_KEY' });
   const target = new URL(UPSTREAM);
   target.search = new URLSearchParams({ serviceKey: normalizeKey(secret), LAWD_CD: code, DEAL_YMD: month, pageNo: String(pageNo), numOfRows: '1000' }).toString();
