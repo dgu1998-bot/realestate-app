@@ -37,6 +37,8 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .muted{color:var(--muted)}.small{font-size:14px}
 [hidden]{display:none!important}
+body.pmode .agent-only{display:none!important}body:not(.pmode) .party-only{display:none!important}
+body.ploading #v-plan>*:not(#pIntro):not(style){display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -65,9 +67,9 @@ label.f{display:block;font-size:14px;color:var(--muted)}label.f>span{display:blo
 <header class="top"><div class="in">
   <div class="brand">
     <div><h1>계약 일정 조율</h1><div class="office" id="officeLine">더호반부동산중개사무소</div></div>
-    <div class="chips"><span class="chip" id="chipStore">저장소 확인 중</span><span class="chip" id="chipCal">캘린더 확인 중</span></div>
+    <div class="chips agent-only"><span class="chip" id="chipStore">저장소 확인 중</span><span class="chip" id="chipCal">캘린더 확인 중</span></div>
   </div>
-  <nav class="tabs"><a href="#plan" data-v="plan">일정 조율</a><a href="#saved" data-v="saved">저장 목록</a><a href="#office" data-v="office">사무소 설정</a></nav>
+  <nav class="tabs agent-only"><a href="#plan" data-v="plan">일정 조율</a><a href="#saved" data-v="saved">저장 목록</a><a href="#office" data-v="office">사무소 설정</a></nav>
 </div></header>
 
 <main>
@@ -90,11 +92,21 @@ label.f{display:block;font-size:14px;color:var(--muted)}label.f>span{display:blo
     <dt>계약구분 :</dt><dd id="dType">매매</dd>
     <dt>계약일시 :</dt><dd id="dWhen" class="empty">조율 중</dd>
   </dl>
-  <div class="row"><span class="st s0" id="dStatus">조율중</span><button class="btn sm" id="btnNew">새 계약</button><button class="btn sm pri" id="btnSave">저장</button></div>
-  <div class="save-note" id="saveNote" style="grid-column:1/-1"></div>
+  <div class="row"><span class="st s0" id="dStatus">조율중</span><button class="btn sm agent-only" id="btnNew">새 계약</button><button class="btn sm pri agent-only" id="btnSave">저장</button></div>
+  <div class="save-note agent-only" id="saveNote" style="grid-column:1/-1"></div>
 </div>
 
-<div class="card">
+<style>
+.pintro{background:var(--lake);color:var(--lake-ink);border-radius:14px;padding:18px clamp(16px,2.4vw,26px);margin-bottom:16px}
+.pintro h2{margin:0 0 6px;font-size:21px;line-height:1.3}.pintro p{margin:0;opacity:.92}
+.pintro .pst{margin-top:10px;font-size:14px;font-weight:600}
+.pdone{border:2px solid var(--seal);border-radius:14px;padding:18px;margin-bottom:16px;background:var(--paper)}
+.pdone h2{margin:0 0 8px;color:var(--seal);font-size:21px}
+</style>
+<div class="pintro party-only" id="pIntro"><h2 id="pHello">링크를 확인하는 중입니다…</h2><p id="pGuide"></p><div class="pst" id="pStatus"></div></div>
+<div class="pdone party-only" id="pDone" hidden></div>
+
+<div class="card agent-only">
   <h2>계약 정보</h2>
   <p class="lead">계약목적물과 구분을 넣으면 위 표시와 문자, 캘린더 일정에 그대로 들어갑니다.</p>
   <div class="grid2">
@@ -116,15 +128,16 @@ label.f{display:block;font-size:14px;color:var(--muted)}label.f>span{display:blo
 .x{width:44px;height:44px;border:0;background:none;color:var(--muted);font-size:20px;cursor:pointer;border-radius:8px}.x:hover{color:var(--seal)}
 @media(max-width:720px){.party{grid-template-columns:14px minmax(0,1fr) minmax(0,1fr)}.party select{grid-column:2/-1}.party .pn,.party .pp{grid-column:span 1}.party .pr{grid-column:2/-1}}
 </style>
-<div class="card">
+<div class="card agent-only">
   <h2>당사자</h2>
   <p class="lead">공동명의라면 같은 역할로 한 명 더 추가하세요. ‘필수’를 끄면 그 사람 시간은 추천에서 빼고 계산합니다.</p>
   <div id="partyList"></div>
   <div class="row" style="margin-top:10px"><button class="btn sm" id="btnAddParty">+ 당사자 추가</button>
     <label class="chk"><input type="checkbox" id="agentReq"> 중개사(본인) 일정도 맞추기</label></div>
+  <div id="linkBox"></div>
 </div>
 
-<div class="card">
+<div class="card agent-only">
   <h2>조율 기간</h2>
   <p class="lead">이 기간 안에서 각자 가능한 시간을 받습니다. 공휴일은 격자에 붉게 표시됩니다(참고용).</p>
   <div class="grid2">
@@ -162,16 +175,17 @@ table.g{border-collapse:separate;border-spacing:0;user-select:none;-webkit-user-
 </style>
 <div class="card">
   <h2>가능한 시간 입력</h2>
-  <p class="lead">사람을 고른 뒤 칸을 누르거나 끌어서 칠하세요. 날짜를 누르면 그날 전체, 시각을 누르면 그 시각 전체가 바뀝니다. 진할수록 가능한 사람이 많은 시간입니다.</p>
-  <div class="who" id="who"></div>
+  <p class="lead agent-only">사람을 고른 뒤 칸을 누르거나 끌어서 칠하세요. 날짜를 누르면 그날 전체, 시각을 누르면 그 시각 전체가 바뀝니다. 진할수록 가능한 사람이 많은 시간입니다.</p>
+  <p class="lead party-only">가능한 칸을 누르거나 끌어서 칠해 주세요. 날짜를 누르면 그날 전체, 시각을 누르면 그 시각 전체가 바뀝니다. 진한 칸일수록 다른 분들도 되는 시간입니다.</p>
+  <div class="who agent-only" id="who"></div>
   <div class="row" style="margin-bottom:10px" id="quick">
     <button class="btn sm" data-q="all">전체 가능</button><button class="btn sm" data-q="weekday-eve">평일 18시 이후</button>
     <button class="btn sm" data-q="weekend">주말·공휴일 전체</button><button class="btn sm" data-q="am">오전만</button>
-    <button class="btn sm" data-q="pm">오후만</button><button class="btn sm ghost" data-q="clear">이 사람 지우기</button>
-    <button class="btn sm" id="btnBusy" hidden>구글 캘린더에서 내 일정 불러오기</button>
+    <button class="btn sm" data-q="pm">오후만</button><button class="btn sm ghost" data-q="clear">지우기</button>
+    <button class="btn sm agent-only" id="btnBusy" hidden>구글 캘린더에서 내 일정 불러오기</button>
   </div>
   <div class="gwrap"><table class="g" id="grid"></table></div>
-  <div class="legend"><span><b style="background:color-mix(in srgb,var(--lake) 62%,var(--paper))"></b>모두 가능</span><span><b style="background:color-mix(in srgb,var(--lake) 20%,var(--paper))"></b>일부 가능</span><span><b style="background-image:repeating-linear-gradient(135deg,transparent 0 3px,#8889 3px 5px)"></b>중개사 다른 일정</span><span>점 = 그 시간이 되는 사람</span></div>
+  <div class="legend"><span><b style="background:color-mix(in srgb,var(--lake) 62%,var(--paper))"></b>모두 가능</span><span><b style="background:color-mix(in srgb,var(--lake) 20%,var(--paper))"></b>일부 가능</span><span><b style="background-image:repeating-linear-gradient(135deg,transparent 0 3px,#8889 3px 5px)"></b>중개사 다른 일정</span><span class="agent-only">점 = 그 시간이 되는 사람</span><span class="party-only">테두리 = 내가 칠한 시간</span></div>
   <div id="busyNote"></div>
 </div>
 
@@ -188,7 +202,8 @@ table.g{border-collapse:separate;border-spacing:0;user-select:none;-webkit-user-
 </style>
 <div class="card" id="recCard">
   <h2>추천 시간</h2>
-  <p class="lead">필수 당사자가 모두 되는 시간대를 빠른 순으로 골랐습니다. 시작 시각을 고르고 확정하세요.</p>
+  <p class="lead agent-only">필수 당사자가 모두 되는 시간대를 빠른 순으로 골랐습니다. 시작 시각을 고르고 확정하세요.</p>
+  <p class="lead party-only">지금까지 입력된 분들이 모두 되는 시간입니다. 최종 시간은 중개사무소에서 정해서 연락드립니다.</p>
   <div id="recs"></div>
 </div>
 
@@ -203,7 +218,7 @@ table.g{border-collapse:separate;border-spacing:0;user-select:none;-webkit-user-
 @keyframes press{from{transform:rotate(-14deg) scale(1.6);opacity:0}to{transform:rotate(-14deg) scale(1);opacity:.88}}
 @media(max-width:600px){.stamp{width:70px;height:70px;font-size:20px;top:12px}.notice h3{padding-right:76px}}
 </style>
-<div class="card" id="confirmCard" hidden>
+<div class="card agent-only" id="confirmCard" hidden>
   <h2>확정된 계약 일정</h2>
   <p class="lead">확정되면 자동으로 저장됩니다. 구글 캘린더 저장과 문자 문구는 아래에서 처리하세요.</p>
   <div class="notice" id="notice"></div>
@@ -220,7 +235,7 @@ table.g{border-collapse:separate;border-spacing:0;user-select:none;-webkit-user-
 .msg .h{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-weight:600}
 .msg textarea{min-height:260px;font-size:15px}
 </style>
-<div class="card">
+<div class="card agent-only">
   <h2>문자 문구</h2>
   <p class="lead">당사자별로 준비물까지 넣은 문구를 만듭니다. 고쳐서 복사하거나, 휴대폰에서는 ‘문자 보내기’로 바로 엽니다.</p>
   <div class="mtabs" id="mtabs"><button data-m="request">가능시간 요청</button><button data-m="confirm">확정 안내</button><button data-m="remind">전날 알림</button><button data-m="change">일정 변경</button></div>
@@ -363,6 +378,13 @@ const DEF_SET={office:'더호반부동산중개사무소',agentName:'이인석',
 
 let S=structuredClone(DEF_SET), R=new Map(), cur=null, sets={}, busySet=new Set(), curPid=null, mtab='request', filter='전체';
 let mcp=null, dirty=false, saveTimer=null, ready=false;
+let PARTY=null, PV=null, pubTimer=null, pubGuard=false, lastPub='', pSaveTimer=null, pPending=false;
+const PUBLIC_BASE='https://dgu1998-bot.github.io/realestate-app/contract/';
+const linkBase=()=>location.protocol==='https:'&&location.pathname.includes('/contract')?location.origin+location.pathname:PUBLIC_BASE;
+const linkFor=pid=>cur.pollId&&cur.links&&cur.links[pid]?linkBase()+'#p='+cur.pollId+'.'+cur.links[pid]:'';
+const mask=n=>{n=(n||'').trim();return n?n[0]+'○'.repeat(Math.max(1,[...n].length-1)):''};
+const randTok=()=>{const b=new Uint8Array(24);crypto.getRandomValues(b);return btoa(String.fromCharCode(...b)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+async function sha256hex(t){const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('')}
 
 /* ---------- 저장소 ---------- */
 const LS='hoban-contract-scheduler-v1';
@@ -448,7 +470,7 @@ function sbChip(){if(Store.mode==='db')return;const c=$('#chipStore');
  st.querySelector('span').textContent=Supa.on?`${Supa.user.email} 로 연결됨${Supa.err?' — 동기화 실패, 다음 저장 때 다시 올립니다':''}`:'연결 안 됨 — 이 기기에만 저장 중';
  ['sbSync','sbOut','sbLink'].forEach(id=>$('#'+id).hidden=!Supa.on);$('#sbSignup').hidden=Supa.on;$('#sbLogin').textContent=Supa.on?'다시 로그인':'연결하고 로그인';
  if(Supa.err)$('#sbMsg').textContent=Supa.err}
-function sbAfterSync(){if(cur&&!dirty&&R.has(cur.id))load(structuredClone(R.get(cur.id)));else renderMsgs();renderList();renderSettings()}
+function sbAfterSync(){if(cur&&!dirty&&R.has(cur.id))load(structuredClone(R.get(cur.id)));else{renderMsgs();renderLinks()}renderList();renderSettings()}
 async function sbRun(){try{await Supa.sync();sbAfterSync()}catch(e){Supa.fail(e)}}
 function merge(s){const o=structuredClone(DEF_SET);if(s&&typeof s==='object'){Object.assign(o,s);o.items=Object.assign({},DEF_SET.items,s.items||{})}return o}
 
@@ -457,12 +479,12 @@ function newRec(){const start=addDays(todayS(),1),d=Math.min(21,Math.max(1,+S.da
  return{id:uid(),kind:'contract',status:'조율중',createdAt:Date.now(),updatedAt:Date.now(),property:'',type:'매매',amounts:{price:'',deposit:'',rent:'',down:''},balanceDate:'',place:S.place,memo:'',
   parties:[{id:'p'+uid(),role:'매도인',name:'',phone:'',required:true,proxy:false},{id:'p'+uid(),role:'매수인',name:'',phone:'',required:true,proxy:false}],
   agentRequired:true,range:{start,end:addDays(start,d-1),from:+S.from,to:+S.to,dur:+S.dur},avail:{},busy:[],confirmed:null,calEventId:null,balEventId:null}}
-function load(r){cur=r;sets={};for(const p of cur.parties)sets[p.id]=new Set(cur.avail[p.id]||[]);busySet=new Set(cur.busy||[]);curPid=cur.parties[0]?.id||'agent';renderPlan()}
+function load(r){cur=r;sets={};for(const p of cur.parties)sets[p.id]=new Set(cur.avail[p.id]||[]);busySet=new Set(cur.busy||[]);curPid=cur.parties[0]?.id||'agent';lastPub='';renderPlan();if(!PARTY&&cur.pollId)setTimeout(pollPull,300)}
 const meaningful=r=>r.property.trim()||r.parties.some(p=>p.name.trim()||p.phone.trim())||Object.values(r.avail).some(a=>a.length);
-function touch(){cur.updatedAt=Date.now();dirty=true;$('#saveNote').textContent='변경됨 · 곧 자동 저장';clearTimeout(saveTimer);saveTimer=setTimeout(()=>saveCur(),1500)}
-async function saveCur(force){clearTimeout(saveTimer);if(!ready||!cur)return;if(!force&&!meaningful(cur)){$('#saveNote').textContent='';return}
+function touch(){if(PARTY){partyDirty();return}cur.updatedAt=Date.now();dirty=true;$('#saveNote').textContent='변경됨 · 곧 자동 저장';clearTimeout(saveTimer);saveTimer=setTimeout(()=>saveCur(),1500)}
+async function saveCur(force){clearTimeout(saveTimer);if(PARTY||!ready||!cur)return;if(!force&&!meaningful(cur)){$('#saveNote').textContent='';return}
  for(const p of cur.parties)cur.avail[p.id]=[...(sets[p.id]||[])];cur.busy=[...busySet];
- R.set(cur.id,cur);try{await Store.saveRec(cur);dirty=false;const d=new Date();$('#saveNote').textContent=`저장됨 ${pad(d.getHours())}:${pad(d.getMinutes())}`}catch(e){$('#saveNote').textContent='저장 실패 — 다시 저장을 눌러 주세요';if(e&&e.code==='quota_exceeded')toast('저장 공간이 가득 찼습니다. 완료된 계약을 정리해 주세요.')}}
+ R.set(cur.id,cur);try{await Store.saveRec(cur);dirty=false;const d=new Date();$('#saveNote').textContent=`저장됨 ${pad(d.getHours())}:${pad(d.getMinutes())}`;if(cur.pollId&&Supa.on&&!pubGuard){clearTimeout(pubTimer);pubTimer=setTimeout(()=>pollPublish().catch(e=>linkMsg(sbErr(e))),1500)}}catch(e){$('#saveNote').textContent='저장 실패 — 다시 저장을 눌러 주세요';if(e&&e.code==='quota_exceeded')toast('저장 공간이 가득 찼습니다. 완료된 계약을 정리해 주세요.')}}
 
 /* ---------- 슬롯 ---------- */
 const days=()=>{const o=[];let s=cur.range.start;for(let i=0;i<21&&s<=cur.range.end;i++){o.push(s);s=addDays(s,1)}return o};
@@ -494,10 +516,11 @@ function renderRange(){$('#rStart').value=cur.range.start;$('#rEnd').value=cur.r
 function renderWho(){$('#who').innerHTML=allP().map(p=>{const n=p.isAgent?'':` <span class="cnt">${sets[p.id]?.size?Math.round(sets[p.id].size/2*10)/10+'시간':'미입력'}</span>`;
   return `<button data-who="${p.id}" class="${p.id===curPid?'on':''}" style="--c:${pColor(p)}"><span class="sw" style="background:${pColor(p)}"></span>${esc(p.name||p.role)}${p.name?` <span class="cnt">${esc(p.role)}</span>`:''}${n}</button>`}).join('');
  $('#btnBusy').hidden=!(mcp&&curPid==='agent')}
-function cellState(k){const ps=allP(),act=activeP();let c=0;const dots=[];for(const p of ps){const h=has(p,k);if(h&&!(p.isAgent&&!cur.agentRequired))dots.push(pColor(p));if(h&&act.includes(p))c++}
+function cellState(k){if(PARTY){const t=pTotal(),c=pCount(k);const me=curParty();return{dots:me&&has(me,k)?[pColor(me)]:[],h:t?c/t:0,all:t>1&&c===t}}
+ const ps=allP(),act=activeP();let c=0;const dots=[];for(const p of ps){const h=has(p,k);if(h&&!(p.isAgent&&!cur.agentRequired))dots.push(pColor(p));if(h&&act.includes(p))c++}
  return{dots,h:act.length?c/act.length:0,all:act.length>1&&c===act.length}}
 function cellHTML(k){const s=cellState(k),p=allP().find(x=>x.id===curPid);const me=p&&has(p,k);
- return{cls:[s.all?'all':'',me&&!p.isAgent?'me':'',busySet.has(k)?'busy':''].join(' '),style:`--h:${s.h.toFixed(2)};--c:${p?pColor(p):'#000'}`,inner:`<span class="dots">${s.dots.map(c=>`<i style="--c:${c}"></i>`).join('')}</span>`}}
+ return{cls:[s.all?'all':'',me&&!p.isAgent?'me':'',busySet.has(k)&&(!PARTY||cur.agentRequired)?'busy':''].join(' '),style:`--h:${s.h.toFixed(2)};--c:${p?pColor(p):'#000'}`,inner:`<span class="dots">${s.dots.map(c=>`<i style="--c:${c}"></i>`).join('')}</span>`}}
 function renderGrid(){const D=days(),T=slots();
  let h=`<thead><tr><th></th>${D.map(d=>{const w=pd(d).getDay(),c=HOL[d]?'hol':w===0?'sun':w===6?'sat':'';return `<th class="${c}" data-day="${d}" title="그날 전체 바꾸기"><span class="d">${pd(d).getMonth()+1}/${pd(d).getDate()}</span> ${WD[w]}${HOL[d]?`<span class="hn">${esc(HOL[d])}</span>`:''}</th>`}).join('')}</tr></thead><tbody>`;
  for(const m of T){h+=`<tr class="${m%60===0?'hr':''}"><th data-time="${m}" title="이 시각 전체 바꾸기">${m%60===0?hm(m):'<span style="opacity:.6">'+hm(m)+'</span>'}</th>`;
@@ -506,13 +529,15 @@ function renderGrid(){const D=days(),T=slots();
 function refreshCells(){$$('#grid td').forEach(td=>{const c=cellHTML(td.dataset.k);td.className=c.cls;td.setAttribute('style',c.style);td.innerHTML=c.inner})}
 
 /* ---------- 추천 ---------- */
-function windows(){const act=activeP(),need=cur.range.dur/30,T=slots(),out=[];if(!act.length)return out;
- for(const d of days()){let i=0;while(i<T.length){if(act.every(p=>has(p,d+'|'+T[i]))){let j=i;while(j+1<T.length&&act.every(p=>has(p,d+'|'+T[j+1])))j++;if(j-i+1>=need)out.push({date:d,s:T[i],e:T[j]+30});i=j+1}else i++}}return out}
+function windows(){const act=activeP(),need=cur.range.dur/30,T=slots(),out=[];if(!PARTY&&!act.length)return out;if(PARTY&&pTotal()<2)return out;
+ const ok=k=>PARTY?pCount(k)===pTotal():act.every(p=>has(p,k));
+ for(const d of days()){let i=0;while(i<T.length){if(ok(d+'|'+T[i])){let j=i;while(j+1<T.length&&ok(d+'|'+T[j+1]))j++;if(j-i+1>=need)out.push({date:d,s:T[i],e:T[j]+30});i=j+1}else i++}}return out}
 function partial(){const act=activeP(),need=cur.range.dur/30,T=slots();let best=0,cands=[];
  for(const d of days())for(let i=0;i+need<=T.length;i++){let mn=99,miss=new Set();for(let j=i;j<i+need;j++){let c=0;for(const p of act){if(has(p,d+'|'+T[j]))c++;else miss.add(p)}mn=Math.min(mn,c)}
   if(mn>best){best=mn;cands=[]}if(mn===best&&mn>0){const last=cands[cands.length-1];if(!(last&&last.date===d&&last.end===T[i]-30+cur.range.dur&&last.i===i-1))cands.push({date:d,s:T[i],e:T[i]+cur.range.dur,miss:[...miss],i,end:T[i]+cur.range.dur});else{last.i=i;last.end=T[i]+cur.range.dur}}}
  return{best,total:act.length,cands:cands.slice(0,4)}}
-function renderRecs(){const box=$('#recs'),missing=cur.parties.filter(p=>p.required&&!hasInput(p));
+function renderRecs(){if(PARTY){renderPartyRecs();return}
+ const box=$('#recs'),missing=cur.parties.filter(p=>p.required&&!hasInput(p));
  let warn=missing.length?`<p class="warn">아직 가능시간이 없는 필수 당사자: ${missing.map(p=>esc(p.name||p.role)).join(', ')} — 이 분들은 빼고 계산 중입니다. 위 ‘가능시간 요청’ 문자를 먼저 보내 보세요.</p>`:'';
  if(cur.parties.every(p=>!hasInput(p))){box.innerHTML=`<div class="empty-box">당사자 가능 시간을 격자에 칠하면 겹치는 시간이 여기에 뜹니다.</div>`+warn;return}
  const W=windows();
@@ -583,7 +608,7 @@ function items(p){let t=S.items[p.role]||S.items['갑'];if(p.proxy)t+=`\n  (대�
 function amtLines(){return $('#optAmt').checked?AMT(cur.type).filter(([k])=>cur.amounts[k]).map(([k,l])=>`■ ${l} : ${cur.amounts[k]}`).join('\n'):''}
 const sign=()=>`${S.office} ${S.agentName}\n☎ ${S.phone}`;
 function msgFor(p,kind){const nm=p?(p.name||p.role)+'님':'안녕하세요',c=cur.confirmed,prop=cur.property||'(계약목적물)';const it=$('#optItems').checked;
- if(kind==='request')return `[${S.office}] 계약 일정 조율 요청\n\n${nm}, 안녕하세요.\n${S.office} ${S.agentName}입니다.\n\n■ 계약목적물 : ${prop}\n■ 계약구분 : ${cur.type}\n\n위 계약 일정을 잡으려고 합니다.\n${kDate(cur.range.start)} ~ ${kDate(cur.range.end)} 중 가능하신 날짜와 시간대를 답장으로 알려 주세요.\n(예: 12/10 오후 2시~6시, 12/12 종일 가능)\n\n계약은 ${cur.range.dur>=60?(cur.range.dur/60)+'시간':cur.range.dur+'분'} 정도 걸립니다.\n감사합니다.\n\n${sign()}`;
+ if(kind==='request')return `[${S.office}] 계약 일정 조율 요청\n\n${nm}, 안녕하세요.\n${S.office} ${S.agentName}입니다.\n\n■ 계약목적물 : ${prop}\n■ 계약구분 : ${cur.type}\n\n위 계약 일정을 잡으려고 합니다.\n${p&&linkFor(p.id)?`${kDate(cur.range.start)} ~ ${kDate(cur.range.end)} 중 가능하신 시간을 아래 링크에서 표에 칠해 주세요. 칠하면 바로 저장되고, 모두 맞는 시간도 보실 수 있습니다.\n${linkFor(p.id)}\n\n`:`${kDate(cur.range.start)} ~ ${kDate(cur.range.end)} 중 가능하신 날짜와 시간대를 답장으로 알려 주세요.\n(예: 12/10 오후 2시~6시, 12/12 종일 가능)\n\n`}계약은 ${cur.range.dur>=60?(cur.range.dur/60)+'시간':cur.range.dur+'분'} 정도 걸립니다.\n감사합니다.\n\n${sign()}`;
  if(!c)return '';const when=`${kDateY(c.date)} ${kTime(c.s)}`;const am=amtLines();
  const itemLine=p?(it?`■ 준비물 : ${items(p)}\n`:''):(it?cur.parties.map(q=>`■ ${q.role} 준비물 : ${items(q)}`).filter((v,i,a)=>a.indexOf(v)===i).join('\n')+'\n':'');
  if(kind==='confirm')return `[${S.office}] 계약 일정 안내\n\n${p?nm+', 안녕하세요.\n':'안녕하세요.\n'}${S.office} ${S.agentName}입니다.\n아래와 같이 계약 일정이 확정되어 안내드립니다.\n\n■ 계약목적물 : ${prop}\n■ 계약구분 : ${cur.type}\n■ 일시 : ${when} ~ ${kTime(c.e)}\n■ 장소 : ${cur.place}\n${am?am+'\n':''}${itemLine}\n일정 변경이 필요하시면 미리 연락 부탁드립니다.\n감사합니다.\n\n${sign()}`;
@@ -595,7 +620,72 @@ function renderMsgs(){$$('#mtabs button').forEach(b=>{b.classList.toggle('on',b.
  $('#msgs').innerHTML=list.map((x,i)=>{const ph=x.p?.phone?.replace(/[^0-9+]/g,'');return `<div class="msg"><div class="h"><span>${x.p?esc((x.p.name||'이름 미입력')+' · '+x.p.role):'단체방·공통용'}</span><span class="muted small">${x.p?esc(x.p.phone||'연락처 없음'):''}</span></div>
   <textarea data-mi="${i}">${esc(x.t)}</textarea><div class="row"><button class="btn sm pri" data-copy="${i}">복사</button>${ph?`<a class="btn sm" href="sms:${esc(ph)}?&body=${encodeURIComponent(x.t)}" data-sms="${i}">문자 보내기</a>`:''}</div></div>`}).join('')}
 
-function renderPlan(){renderDeed();renderInfo();renderParties();renderRange();renderWho();renderGrid();renderRecs();renderConfirm();renderMsgs()}
+function renderPlan(){renderDeed();renderInfo();renderParties();renderLinks();renderRange();renderWho();renderGrid();renderRecs();renderConfirm();renderMsgs()}
+
+/* ---------- 당사자 입력 링크 (중개사 쪽) ---------- */
+function linkMsg(t){const m=$('#linkMsg');if(m)m.textContent=t}
+function pollInfo(){return{v:1,office:S.office,agentName:S.agentName,phone:S.phone,property:cur.property,type:cur.type,place:cur.place,range:cur.range,agentRequired:!!cur.agentRequired,agentBusy:cur.agentRequired?[...busySet]:[],confirmed:cur.confirmed||null}}
+async function pollPublish(){if(PARTY||!cur)return;if(!Supa.on)throw new Error('로그인이 필요합니다');pubGuard=true;try{
+ let created=false;if(!cur.pollId){cur.pollId=crypto.randomUUID();created=true}cur.links=cur.links||{};
+ const ids=cur.parties.map(p=>p.id);for(const id of Object.keys(cur.links))if(!ids.includes(id))delete cur.links[id];
+ for(const p of cur.parties)if(!cur.links[p.id]){cur.links[p.id]=randTok();created=true}
+ const info=pollInfo(),rows=await Promise.all(cur.parties.map(async p=>({poll_id:cur.pollId,party_id:p.id,role:p.role,label:mask(p.name),required:!!p.required,token_hash:await sha256hex(cur.links[p.id])})));
+ const sig=JSON.stringify([info,rows]);if(sig===lastPub&&!created)return;
+ let r=await Supa.client.from('schedule_polls').upsert({id:cur.pollId,owner:Supa.user.id,info,updated_at:new Date().toISOString()},{onConflict:'id'});if(r.error)throw r.error;
+ r=await Supa.client.from('schedule_poll_parties').upsert(rows,{onConflict:'poll_id,party_id'});if(r.error)throw r.error;
+ if(ids.length){const f=`(${ids.join(',')})`;await Supa.client.from('schedule_poll_parties').delete().eq('poll_id',cur.pollId).not('party_id','in',f);await Supa.client.from('schedule_answers').delete().eq('poll_id',cur.pollId).not('party_id','in',f)}
+ lastPub=sig;if(created){cur.updatedAt=Date.now();await saveCur(true)}renderLinks();if(mtab==='request')renderMsgs();linkMsg('')
+}finally{pubGuard=false}}
+async function pollPull(){if(PARTY||!Supa.on||!cur||!cur.pollId)return;try{const {data,error}=await Supa.client.from('schedule_answers').select('party_id,slots,updated_at').eq('poll_id',cur.pollId);if(error)throw error;
+ cur.ans=cur.ans||{};const got=[];for(const a of data){const p=cur.parties.find(x=>x.id===a.party_id);if(!p||cur.ans[p.id]===a.updated_at)continue;sets[p.id]=new Set(Array.isArray(a.slots)?a.slots.filter(x=>typeof x==='string'):[]);cur.ans[p.id]=a.updated_at;got.push(p.name||p.role)}
+ if(got.length){touch();renderWho();refreshCells();renderRecs();toast(`${got.join(', ')} 님의 가능 시간이 들어왔습니다`)}renderLinks()}catch(e){linkMsg(sbErr(e))}}
+function renderLinks(){const b=$('#linkBox');if(!b||PARTY||!cur)return;
+ let h='<div style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px"><h3 style="margin:0 0 4px;font-size:17px">당사자 입력 링크</h3>';
+ if(IN_ART)h+=`<p class="small muted" style="margin:0">링크를 보내 당사자가 직접 입력하게 하려면 공개 사이트에서 만드세요: <a href="${PUBLIC_BASE}" target="_blank" rel="noopener">${PUBLIC_BASE}</a></p>`;
+ else if(!Supa.on)h+=`<p class="small muted" style="margin:0 0 8px">링크를 보내면 매도인·매수인이 각자 휴대폰에서 가능 시간을 칠합니다. 수파베이스 로그인이 필요합니다.</p><a class="btn sm" href="#office">사무소 설정에서 로그인</a>`;
+ else if(!cur.pollId)h+=`<p class="small muted" style="margin:0 0 8px">당사자마다 전용 링크를 만듭니다. 링크를 연 사람은 목적물·기간·시간표·추천 시간만 보고, 문자 문구와 연락처, 다른 사람 이름은 볼 수 없습니다.</p><button class="btn pri" id="mkLinks">당사자 입력 링크 만들기</button>`;
+ else h+=`<p class="small muted" style="margin:0 0 8px">정보를 고치면 링크 화면에도 자동 반영되고, 응답은 30초마다 자동으로 들어옵니다. ‘가능시간 요청’ 문자에도 각자 링크가 들어갑니다.</p>`+cur.parties.map(p=>{const l=linkFor(p.id),a=cur.ans&&cur.ans[p.id],ph=(p.phone||'').replace(/[^0-9+]/g,''),t=a?new Date(a):null;
+   return `<div class="party" style="grid-template-columns:minmax(0,1fr) auto"><div><b>${esc(p.role)} ${esc(p.name||'')}</b> <span class="small ${a?'':'muted'}" style="${a?'color:var(--lake);font-weight:600':''}">${t?`응답함 ${t.getMonth()+1}/${t.getDate()} ${pad(t.getHours())}:${pad(t.getMinutes())}`:'응답 대기'}</span><div class="small muted" style="overflow-wrap:anywhere">${l?esc(l):'링크 준비 중 (저장되면 생깁니다)'}</div></div><div class="row">${l?`<button class="btn sm pri" data-lcopy="${p.id}">링크 복사</button>`:''}${l&&ph?`<a class="btn sm" href="sms:${esc(ph)}?&body=${encodeURIComponent(msgFor(p,'request'))}">문자로 보내기</a>`:''}</div></div>`}).join('')
+   +`<div class="row" style="margin-top:8px"><button class="btn sm" id="pullNow">응답 새로고침</button><button class="btn sm" id="pubNow">링크 화면에 지금 반영</button></div>`;
+ b.innerHTML=h+'<p class="small" id="linkMsg" style="margin:8px 0 0;color:var(--warn)"></p></div>'}
+
+/* ---------- 당사자 화면 ---------- */
+function pTotal(){const me=curParty();return (PV?.othersTotal||0)+(me&&me.required&&sets[me.id]?.size?1:0)+(cur.agentRequired?1:0)}
+function pCount(k){const me=curParty();return (PV?.others?.[k]||0)+(me&&me.required&&has(me,k)?1:0)+(cur.agentRequired&&!busySet.has(k)?1:0)}
+const durTxt=()=>cur.range.dur>=60?(cur.range.dur/60)+'시간':cur.range.dur+'분';
+function renderPartyRecs(){const box=$('#recs'),me=curParty(),mine=me&&sets[me.id]||new Set();
+ const wait=PV&&PV.waiting.length?`<p class="warn">아직 입력하지 않은 분: ${PV.waiting.map(w=>esc(w.role+(w.label?' '+w.label:''))).join(', ')}</p>`:'';
+ if(cur.confirmed){box.innerHTML='<div class="empty-box">계약 일정이 확정되었습니다. 맨 위 안내를 확인해 주세요.</div>';return}
+ if(!mine.size){box.innerHTML='<div class="empty-box">위 표에 가능한 시간을 칠하면, 모두 맞는 시간이 여기에 나옵니다.</div>'+wait;return}
+ if(!PV.othersTotal){box.innerHTML='<div class="empty-box">저장되었습니다. 다른 분들이 아직 입력 전이라, 입력이 들어오면 모두 맞는 시간이 여기에 나옵니다.</div>'+wait;return}
+ const W=windows();
+ if(!W.length){box.innerHTML='<p class="warn">아직 모두 맞는 시간이 없습니다. 가능한 시간을 조금 더 넓혀 주시면 맞추기 쉬워집니다.</p>'+wait;return}
+ box.innerHTML=`<div class="recs">${W.slice(0,6).map((w,i)=>`<div class="rec${i===0?' top1':''}"><div class="dt">${kDate(w.date)}</div><div class="win">${hm(w.s)} ~ ${hm(w.e)} 사이 모두 가능</div>${isWkHol(w.date)?`<div class="tags"><span>${HOL[w.date]?'공휴일':'주말'}</span></div>`:''}</div>`).join('')}</div>`+wait}
+function renderPartyIntro(){const me=curParty();if(!me)return;
+ $('#pHello').textContent=`${me.role}${me.name?' '+me.name:''} 님, 계약 가능한 시간을 알려 주세요`;
+ $('#pGuide').textContent=`${S.office} ${S.agentName}입니다. 아래 표에서 ${kDate(cur.range.start)} ~ ${kDate(cur.range.end)} 중 계약하실 수 있는 시간을 모두 칠해 주세요. 계약은 ${durTxt()} 정도 걸리고, 칠하면 자동으로 저장되어 중개사무소에 바로 전달됩니다. 문의: ${S.phone}`;
+ if(!pPending){const a=PV&&PV.answeredAt?new Date(PV.answeredAt):null;$('#pStatus').textContent=a?`저장됨 ${a.getMonth()+1}/${a.getDate()} ${pad(a.getHours())}:${pad(a.getMinutes())} — 언제든 다시 열어 고칠 수 있습니다`:'아직 입력 전입니다'}
+ const d=$('#pDone'),c=cur.confirmed;d.hidden=!c;
+ if(c)d.innerHTML=`<h2>계약 일정이 확정되었습니다</h2><div class="notice" style="border:0;padding:0"><table><tr><th>일시</th><td>${kDateY(c.date)} ${kTime(c.s)} ~ ${kTime(c.e)}</td></tr><tr><th>장소</th><td>${esc(cur.place||'')}</td></tr><tr><th>계약목적물</th><td>${esc(cur.property||'')}</td></tr></table></div><p class="small muted" style="margin:10px 0 0">자세한 준비물은 중개사무소에서 따로 안내드립니다. 문의: ${esc(S.office)} ${esc(S.phone)}</p>`}
+function partyDirty(){pPending=true;$('#pStatus').textContent='저장 중…';clearTimeout(pSaveTimer);pSaveTimer=setTimeout(partySave,900)}
+async function partySave(){const me=curParty();try{const {data,error}=await PARTY.client.rpc('schedule_poll_answer',{p_poll:PARTY.poll,p_token:PARTY.token,p_slots:[...(sets[me.id]||[])]});if(error)throw error;
+  pPending=false;PV.answeredAt=data;renderPartyIntro();partyRefresh(false).catch(()=>{})}
+ catch(e){$('#pStatus').textContent='저장하지 못했습니다. 인터넷 연결을 확인한 뒤 칸을 한 번 더 눌러 주세요.'}}
+async function partyRefresh(full){const {data,error}=await PARTY.client.rpc('schedule_poll_view',{p_poll:PARTY.poll,p_token:PARTY.token});if(error)throw error;if(!data)throw new Error('invalid');
+ PV=data;const i=data.info||{},m=data.me;
+ Object.assign(S,{office:i.office||S.office,agentName:i.agentName||S.agentName,phone:i.phone||S.phone});
+ Object.assign(cur,{property:i.property||'',type:TYPES[i.type]?i.type:'기타',place:i.place||'',range:i.range||cur.range,agentRequired:!!i.agentRequired,confirmed:i.confirmed||null,status:i.confirmed?'확정':'조율중'});
+ cur.parties=[{id:m.party_id,role:m.role,name:m.label,phone:'',required:m.required,proxy:false}];curPid=m.party_id;
+ busySet=new Set(Array.isArray(data.agentBusy)?data.agentBusy:[]);if(full||!pPending)sets={[m.party_id]:new Set(Array.isArray(data.mine)?data.mine:[])};
+ renderPlan();renderPartyIntro()}
+async function partyBoot(poll,token){PARTY={poll,token};document.body.classList.add('pmode','ploading');ready=false;
+ cur={id:'party',kind:'contract',status:'조율중',property:'',type:'매매',amounts:{price:'',deposit:'',rent:'',down:''},balanceDate:'',place:'',memo:'',parties:[],agentRequired:true,range:{start:todayS(),end:todayS(),from:600,to:1200,dur:60},avail:{},busy:[],confirmed:null};
+ try{const lib=await Supa.lib();PARTY.client=lib.createClient(SB_DEFAULT.url,SB_DEFAULT.key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:LS+'-party'}});
+  await partyRefresh(true);document.body.classList.remove('ploading');document.title='계약 가능 시간 입력';
+  setInterval(()=>{if(document.visibilityState==='visible'&&!pPending&&!drag)partyRefresh(false).catch(()=>{})},30000);
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!pPending)partyRefresh(false).catch(()=>{})})}
+ catch(e){$('#pHello').textContent=String(e&&e.message)==='invalid'?'링크가 맞지 않거나 더 이상 쓸 수 없는 링크입니다':'잠시 연결할 수 없습니다';
+  $('#pGuide').textContent=String(e&&e.message)==='invalid'?'중개사무소에 새 링크를 요청해 주세요.':'인터넷 연결을 확인한 뒤 링크를 다시 열어 주세요.'}}
 
 /* ---------- 저장 목록 ---------- */
 function sortKey(r){return r.confirmed?r.confirmed.date+hm(r.confirmed.s):'9'+r.range.start}
@@ -690,8 +780,8 @@ $('#q').addEventListener('input',renderList);
 $('#fchips').addEventListener('click',e=>{const b=e.target.closest('[data-fs]');if(b){filter=b.dataset.fs;renderList()}});
 $('#list').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.open){if(cur&&dirty)await saveCur();load(structuredClone(R.get(b.dataset.open)));location.hash='plan'}
- else if(b.dataset.dup){const o=structuredClone(R.get(b.dataset.dup));const m={};o.parties.forEach(p=>{const n='p'+uid();m[p.id]=n;p.id=n});o.avail={};o.busy=[];o.id=uid();o.status='조율중';o.confirmed=null;o.calEventId=o.balEventId=null;o.createdAt=o.updatedAt=Date.now();o.property=o.property+' (복제)';R.set(o.id,o);await Store.saveRec(o);load(o);location.hash='plan';toast('복제했습니다. 시간은 새로 받으세요')}
- else if(b.dataset.rm){const r=R.get(b.dataset.rm);if(!await ask(`‘${r.property||'계약목적물 미입력'}’ 일정을 삭제할까요? 되돌릴 수 없습니다.`))return;R.delete(r.id);await Store.delRec(r.id);if(cur&&cur.id===r.id)load(newRec());renderList();toast('삭제했습니다')}});
+ else if(b.dataset.dup){const o=structuredClone(R.get(b.dataset.dup));const m={};o.parties.forEach(p=>{const n='p'+uid();m[p.id]=n;p.id=n});o.avail={};o.busy=[];o.id=uid();o.status='조율중';o.confirmed=null;o.calEventId=o.balEventId=null;o.pollId=null;o.links={};o.ans={};o.createdAt=o.updatedAt=Date.now();o.property=o.property+' (복제)';R.set(o.id,o);await Store.saveRec(o);load(o);location.hash='plan';toast('복제했습니다. 시간은 새로 받으세요')}
+ else if(b.dataset.rm){const r=R.get(b.dataset.rm);if(!await ask(`‘${r.property||'계약목적물 미입력'}’ 일정을 삭제할까요? 되돌릴 수 없습니다.`))return;R.delete(r.id);await Store.delRec(r.id);if(r.pollId&&Supa.on){try{await Supa.client.from('schedule_polls').delete().eq('id',r.pollId)}catch(e){}}if(cur&&cur.id===r.id)load(newRec());renderList();toast('삭제했습니다')}});
 $('#btnExport').onclick=()=>{const data=JSON.stringify({app:'hoban-contract-scheduler',version:1,exportedAt:new Date().toISOString(),settings:S,records:[...R.values()]},null,1);
  if(IN_ART){const b=$('#exportBox');b.hidden=false;b.value=data;b.select();copy(data);toast('백업 내용을 복사했습니다. 메모장에 붙여 .json으로 저장하세요')}else dl(new Blob([data],{type:'application/json'}),`계약일정 백업 ${todayS()}.json`)};
 $('#btnSaveSet').onclick=async()=>{$$('[data-s]').forEach(el=>{const k=el.dataset.s;S[k]=el.type==='checkbox'?el.checked:['days','from','to','dur'].includes(k)?+el.value:el.value});
@@ -717,12 +807,19 @@ $('#sbSignup').onclick=async()=>{const f=sbForm();if(!f)return;if(f.pw.length<8)
 $('#sbSync').onclick=async()=>{sbMsg('동기화 중…');await sbRun();if(!Supa.err)sbMsg(`동기화 완료 — 계약 ${R.size}건`)};
 $('#sbOut').onclick=async()=>{const wipe=await ask('로그아웃합니다. 이 기기에 남은 계약 기록도 지울까요? (수파베이스에는 그대로 남습니다) 지우려면 확인, 남기려면 취소를 누르세요.');
  try{await Supa.client.auth.signOut()}catch(e){}Supa.user=null;Supa.err='';
- if(wipe){R=new Map();Store.flush();load(newRec())}sbChip();renderList();sbMsg(wipe?'로그아웃하고 이 기기 기록을 지웠습니다.':'로그아웃했습니다. 이제 이 기기에만 저장됩니다.')};
+ if(wipe){R=new Map();Store.flush();load(newRec())}sbChip();renderList();renderLinks();sbMsg(wipe?'로그아웃하고 이 기기 기록을 지웠습니다.':'로그아웃했습니다. 이제 이 기기에만 저장됩니다.')};
 $('#sbLink').onclick=()=>{const c=Supa.cfg();if(!c)return;const base=location.protocol.startsWith('http')?location.origin+location.pathname:'https://dgu1998-bot.github.io/realestate-app/contract/';
  copy(base+'#supa='+btoa(unescape(encodeURIComponent(JSON.stringify({url:c.url,key:c.key})))));sbMsg('링크를 복사했습니다. 휴대폰에서 열면 URL과 공개 키가 채워지고, 로그인만 하면 됩니다. (비밀번호는 들어 있지 않습니다)')};
 $('#sbSqlCopy').onclick=()=>copy(SB_SQL);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Supa.on&&!dirty&&Date.now()-(Supa.last?Supa.last.getTime():0)>20000)sbRun()});
 window.addEventListener('online',()=>{if(Supa.on)sbRun()});
+$('#linkBox').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.id==='mkLinks'){if(!cur.parties.some(p=>p.name.trim())){linkMsg('당사자 이름을 먼저 넣어 주세요.');return}linkMsg('링크 만드는 중…');try{await pollPublish();mtab='request';renderMsgs();toast('링크를 만들었습니다. 복사하거나 문자로 보내세요')}catch(err){linkMsg(sbErr(err))}}
+ else if(b.id==='pullNow'){linkMsg('');await pollPull();toast('응답을 확인했습니다')}
+ else if(b.id==='pubNow'){lastPub='';try{await pollPublish();toast('링크 화면에 반영했습니다')}catch(err){linkMsg(sbErr(err))}}
+ else if(b.dataset.lcopy)copy(linkFor(b.dataset.lcopy))});
+setInterval(()=>{if(!PARTY&&document.visibilityState==='visible'&&cur&&cur.pollId&&Supa.on&&!drag&&(location.hash.slice(1)||'plan')==='plan')pollPull()},30000);
+window.addEventListener('beforeunload',e=>{if(PARTY&&pPending){e.preventDefault();e.returnValue=''}});
 window.addEventListener('hashchange',route);
 window.addEventListener('beforeunload',e=>{if(dirty&&Store.mode==='local'){saveCur()}});
 
@@ -731,6 +828,8 @@ $('#selType').innerHTML=Object.keys(TYPES).map(t=>`<option>${t}</option>`).join(
 if(!IN_ART&&location.hash.startsWith('#supa=')){try{const c=JSON.parse(decodeURIComponent(escape(atob(location.hash.slice(6)))));
  if(c&&/^https:\/\//.test(c.url)&&c.key){lsSet(LS+'-supa',{url:c.url,key:c.key});setTimeout(()=>toast('수파베이스 연결 정보를 받았습니다. 이메일·비밀번호로 로그인하세요'),300)}}catch(e){}
  history.replaceState(null,'',location.pathname+location.search+'#office')}
+const PM=location.hash.match(/^#p=([0-9a-f-]{36})\.([A-Za-z0-9_-]{20,})$/);
+if(PM){partyBoot(PM[1],PM[2])}else{
 load(newRec());route();
 (async()=>{await Store.init();ready=true;
  $('#chipStore').textContent=Store.mode==='db'?'클로드 계정에 저장':'이 컴퓨터 브라우저에 저장';
@@ -741,6 +840,7 @@ load(newRec());route();
  renderSettings();route();
  if(!IN_ART&&Supa.cfg()){try{if(await Supa.init()){await Supa.sync();sbAfterSync()}else sbChip()}catch(e){Supa.fail(e)}}
  const today=[...R.values()].filter(r=>r.status==='확정'&&r.confirmed?.date===t);if(today.length)toast(`오늘 계약 ${today.length}건이 있습니다`)})();
+}
 }
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
