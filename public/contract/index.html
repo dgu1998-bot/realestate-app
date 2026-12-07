@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>계약 일정 조율</title>
+<meta name="theme-color" content="#0f5a6e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="계약일정">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 중개사무소 실무 도구 — 차분하고 정확하게, 형님이 매일 쓰는 장부처럼.
+   IDEA: 계약서 첫 장의 '부동산의 표시'와 인감 도장 — 목적물이 맨 위, 확정되면 붉은 도장.
+   PICTURE: 날짜×시간 격자(누가 언제 되는지 점과 농도로), 확정 안내장에 '확정' 인감.
+   COLOUR/TYPE: 호수빛 청록(#0f5a6e) 주색, 흰 종이, 인주 빨강(#c8372d) 강조 / IBM Plex Sans KR.
+   LAYOUT: 상단 띠(사무소·탭) → 목적물 표시 → 단계별 카드 → 격자 → 추천 → 확정·문자. */
+:root{color-scheme:light dark;
+--bg:light-dark(#eef2f3,#0d1315);--paper:light-dark(#ffffff,#151d20);--ink:light-dark(#13212a,#e6edf0);
+--muted:light-dark(#5a6a74,#97a8b1);--line:light-dark(#d6e0e4,#27343b);--lake:light-dark(#0f5a6e,#45a9c2);
+--lake-ink:light-dark(#ffffff,#08181d);--soft:light-dark(#e2eff2,#132f37);--seal:light-dark(#c8372d,#ef6a5f);
+--warn:light-dark(#9a5b00,#f0b45a);--warnbg:light-dark(#fff4e0,#33260f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{font-size:16px;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:9px 11px;min-height:44px;width:100%}
+textarea{min-height:120px;resize:vertical;line-height:1.6}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid color-mix(in srgb,var(--lake) 45%,transparent);outline-offset:1px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--paper);cursor:pointer;font-weight:500;text-decoration:none;white-space:nowrap}
+.btn:hover{border-color:var(--lake)}.btn.pri{background:var(--lake);color:var(--lake-ink);border-color:var(--lake)}
+.btn.seal{background:var(--seal);color:#fff;border-color:var(--seal)}.btn.ghost{background:transparent}.btn.sm{min-height:36px;padding:0 12px;font-size:14px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.muted{color:var(--muted)}.small{font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--lake);color:var(--lake-ink);padding:14px max(4vw,16px) 0}
+.top .in{max-width:1240px;margin:0 auto}
+.brand{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;justify-content:space-between}
+.brand h1{margin:0;font-size:22px;line-height:1.2;font-weight:700}
+.brand .office{font-size:14px;opacity:.85}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:13px;padding:3px 10px;border-radius:99px;background:color-mix(in srgb,var(--lake-ink) 16%,transparent)}
+nav.tabs{display:flex;gap:4px;margin-top:12px;overflow-x:auto}
+nav.tabs a{flex:none;color:inherit;text-decoration:none;padding:10px 16px;border-radius:10px 10px 0 0;font-weight:600;opacity:.8}
+nav.tabs a.on{background:var(--bg);color:var(--ink);opacity:1}
+main{max-width:1240px;margin:0 auto;padding:20px max(4vw,16px) 64px}
+.view[hidden]{display:none}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:clamp(16px,2.4vw,24px);margin-bottom:16px}
+.card h2{margin:0 0 4px;font-size:19px;line-height:1.3}
+.card .lead{margin:0 0 14px;color:var(--muted);font-size:14px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}
+label.f{display:block;font-size:14px;color:var(--muted)}label.f>span{display:block;margin-bottom:4px}
+.save-note{font-size:13px;color:var(--muted)}
+</style>
+<header class="top"><div class="in">
+  <div class="brand">
+    <div><h1>계약 일정 조율</h1><div class="office" id="officeLine">더호반부동산중개사무소</div></div>
+    <div class="chips"><span class="chip" id="chipStore">저장소 확인 중</span><span class="chip" id="chipCal">캘린더 확인 중</span></div>
+  </div>
+  <nav class="tabs"><a href="#plan" data-v="plan">일정 조율</a><a href="#saved" data-v="saved">저장 목록</a><a href="#office" data-v="office">사무소 설정</a></nav>
+</div></header>
+
+<main>
+<section class="view" id="v-plan">
+
+<style>
+.deed{background:var(--paper);border:1px solid var(--line);border-left:6px solid var(--lake);border-radius:14px;padding:18px clamp(16px,2.4vw,26px);margin-bottom:16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 20px;align-items:center}
+.deed dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px}
+.deed dt{color:var(--muted);font-size:14px;padding-top:4px;white-space:nowrap}
+.deed dd{margin:0;font-size:clamp(18px,2.4vw,24px);font-weight:600;line-height:1.35}
+.deed dd.empty{color:var(--muted);font-weight:400;font-size:17px}
+.badge{display:inline-block;font-size:14px;font-weight:600;padding:2px 10px;border-radius:6px;background:var(--soft);color:var(--lake)}
+.st{font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;border:1px solid currentColor;white-space:nowrap}
+.st.s0{color:var(--warn)}.st.s1{color:var(--seal)}.st.s2{color:var(--lake)}.st.s3{color:var(--muted)}
+@media(max-width:600px){.deed{grid-template-columns:1fr}}
+</style>
+<div class="deed">
+  <dl>
+    <dt>계약목적물 :</dt><dd id="dProp" class="empty">아래에 주소를 입력하세요</dd>
+    <dt>계약구분 :</dt><dd id="dType">매매</dd>
+    <dt>계약일시 :</dt><dd id="dWhen" class="empty">조율 중</dd>
+  </dl>
+  <div class="row"><span class="st s0" id="dStatus">조율중</span><button class="btn sm" id="btnNew">새 계약</button><button class="btn sm pri" id="btnSave">저장</button></div>
+  <div class="save-note" id="saveNote" style="grid-column:1/-1"></div>
+</div>
+
+<div class="card">
+  <h2>계약 정보</h2>
+  <p class="lead">계약목적물과 구분을 넣으면 위 표시와 문자, 캘린더 일정에 그대로 들어갑니다.</p>
+  <div class="grid2">
+    <label class="f" style="grid-column:1/-1"><span>계약목적물 (소재지·단지·동호수)</span><input data-f="property" placeholder="경북 경산시 하양읍 서사리 349번지 하양호반써밋 101동 101호"></label>
+    <label class="f"><span>계약구분</span><select data-f="type" id="selType"></select></label>
+    <div id="amountBox" style="display:contents"></div>
+    <label class="f"><span>잔금일 (선택)</span><input type="date" data-f="balanceDate"></label>
+    <label class="f" style="grid-column:1/-1"><span>계약 장소</span><input data-f="place"></label>
+    <label class="f" style="grid-column:1/-1"><span>메모 (특약·확인사항, 문자에는 안 들어갑니다)</span><input data-f="memo" placeholder="예: 매도인 대리인 참석 예정, 근저당 말소 조건"></label>
+  </div>
+</div>
+
+<style>
+.party{display:grid;grid-template-columns:14px 120px minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.party:last-of-type{border-bottom:0}
+.sw{width:14px;height:14px;border-radius:50%}
+.chk{display:inline-flex;align-items:center;gap:6px;font-size:14px;white-space:nowrap;cursor:pointer;min-height:44px}
+.chk input{width:18px;height:18px;min-height:0;accent-color:var(--lake)}
+.x{width:44px;height:44px;border:0;background:none;color:var(--muted);font-size:20px;cursor:pointer;border-radius:8px}.x:hover{color:var(--seal)}
+@media(max-width:720px){.party{grid-template-columns:14px minmax(0,1fr) minmax(0,1fr)}.party select{grid-column:2/-1}.party .pn,.party .pp{grid-column:span 1}.party .pr{grid-column:2/-1}}
+</style>
+<div class="card">
+  <h2>당사자</h2>
+  <p class="lead">공동명의라면 같은 역할로 한 명 더 추가하세요. ‘필수’를 끄면 그 사람 시간은 추천에서 빼고 계산합니다.</p>
+  <div id="partyList"></div>
+  <div class="row" style="margin-top:10px"><button class="btn sm" id="btnAddParty">+ 당사자 추가</button>
+    <label class="chk"><input type="checkbox" id="agentReq"> 중개사(본인) 일정도 맞추기</label></div>
+</div>
+
+<div class="card">
+  <h2>조율 기간</h2>
+  <p class="lead">이 기간 안에서 각자 가능한 시간을 받습니다. 공휴일은 격자에 붉게 표시됩니다(참고용).</p>
+  <div class="grid2">
+    <label class="f"><span>시작일</span><input type="date" id="rStart"></label>
+    <label class="f"><span>종료일 (최대 21일)</span><input type="date" id="rEnd"></label>
+    <label class="f"><span>하루 시작 시각</span><select id="rFrom"></select></label>
+    <label class="f"><span>하루 마감 시각</span><select id="rTo"></select></label>
+    <label class="f"><span>계약 소요시간</span><select id="rDur"><option value="30">30분</option><option value="60">1시간</option><option value="90">1시간 30분</option><option value="120">2시간</option></select></label>
+  </div>
+</div>
+
+<style>
+.who{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.who button{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:99px;border:2px solid var(--line);background:var(--paper);cursor:pointer;font-weight:500}
+.who button.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 12%,var(--paper))}
+.who .cnt{font-size:12px;color:var(--muted)}
+.gwrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;max-height:72vh;overflow-y:auto;background:var(--paper)}
+table.g{border-collapse:separate;border-spacing:0;user-select:none;-webkit-user-select:none;width:max-content;min-width:100%}
+.g th,.g td{border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.g thead th{position:sticky;top:0;z-index:2;background:var(--paper);font-size:13px;font-weight:600;padding:6px 4px;min-width:56px;cursor:pointer;line-height:1.25}
+.g thead th .d{font-size:15px}.g thead th.sat{color:#2f6fd6}.g thead th.sun,.g thead th.hol{color:var(--seal)}
+.g thead th .hn{display:block;font-size:11px;font-weight:400}
+.g tbody th{position:sticky;left:0;z-index:1;background:var(--paper);font-size:12px;font-weight:500;color:var(--muted);padding:0 8px;text-align:right;white-space:nowrap;cursor:pointer}
+.g thead th:first-child{left:0;z-index:3;cursor:default}
+.g td{height:30px;min-width:56px;cursor:pointer;position:relative;background:color-mix(in srgb,var(--lake) calc(var(--h,0)*38%),var(--paper));touch-action:manipulation}
+.g tr.hr td,.g tr.hr th{border-top:1px solid color-mix(in srgb,var(--ink) 22%,transparent)}
+.g td.all{background:color-mix(in srgb,var(--lake) 62%,var(--paper))}
+.g td.me{box-shadow:inset 0 0 0 3px var(--c)}
+.g td.busy{background-image:repeating-linear-gradient(135deg,transparent 0 5px,color-mix(in srgb,var(--ink) 14%,transparent) 5px 7px)}
+.g td .dots{position:absolute;left:4px;bottom:3px;display:flex;gap:2px}
+.g td .dots i{width:7px;height:7px;border-radius:50%;background:var(--c)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--muted);margin-top:8px}
+.legend b{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:4px;border:1px solid var(--line)}
+.warn{background:var(--warnbg);color:var(--warn);border-radius:8px;padding:10px 12px;font-size:14px;margin:10px 0 0}
+</style>
+<div class="card">
+  <h2>가능한 시간 입력</h2>
+  <p class="lead">사람을 고른 뒤 칸을 누르거나 끌어서 칠하세요. 날짜를 누르면 그날 전체, 시각을 누르면 그 시각 전체가 바뀝니다. 진할수록 가능한 사람이 많은 시간입니다.</p>
+  <div class="who" id="who"></div>
+  <div class="row" style="margin-bottom:10px" id="quick">
+    <button class="btn sm" data-q="all">전체 가능</button><button class="btn sm" data-q="weekday-eve">평일 18시 이후</button>
+    <button class="btn sm" data-q="weekend">주말·공휴일 전체</button><button class="btn sm" data-q="am">오전만</button>
+    <button class="btn sm" data-q="pm">오후만</button><button class="btn sm ghost" data-q="clear">이 사람 지우기</button>
+    <button class="btn sm" id="btnBusy" hidden>구글 캘린더에서 내 일정 불러오기</button>
+  </div>
+  <div class="gwrap"><table class="g" id="grid"></table></div>
+  <div class="legend"><span><b style="background:color-mix(in srgb,var(--lake) 62%,var(--paper))"></b>모두 가능</span><span><b style="background:color-mix(in srgb,var(--lake) 20%,var(--paper))"></b>일부 가능</span><span><b style="background-image:repeating-linear-gradient(135deg,transparent 0 3px,#8889 3px 5px)"></b>중개사 다른 일정</span><span>점 = 그 시간이 되는 사람</span></div>
+  <div id="busyNote"></div>
+</div>
+
+<style>
+.recs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:12px}
+.rec{border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px;background:var(--paper)}
+.rec.top1{border:2px solid var(--lake)}
+.rec .dt{font-size:20px;font-weight:700;line-height:1.2}
+.rec .win{font-size:15px;color:var(--muted)}
+.rec .tags{display:flex;flex-wrap:wrap;gap:4px}.rec .tags span{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--soft);color:var(--lake);font-weight:600}
+.rec .miss{font-size:14px;color:var(--warn)}
+.rec .act{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:auto}
+.empty-box{padding:22px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:12px}
+</style>
+<div class="card" id="recCard">
+  <h2>추천 시간</h2>
+  <p class="lead">필수 당사자가 모두 되는 시간대를 빠른 순으로 골랐습니다. 시작 시각을 고르고 확정하세요.</p>
+  <div id="recs"></div>
+</div>
+
+<style>
+.notice{position:relative;border:1px solid var(--line);border-radius:12px;padding:22px clamp(16px,3vw,32px);background:var(--paper);overflow:hidden}
+.notice h3{margin:0 0 12px;font-size:22px}
+.notice table{border-collapse:collapse;width:100%;font-size:16px}
+.notice th{text-align:left;color:var(--muted);font-weight:500;padding:6px 14px 6px 0;white-space:nowrap;vertical-align:top;width:7em}
+.notice td{padding:6px 0;font-weight:500}
+.stamp{position:absolute;right:clamp(14px,4vw,40px);top:18px;width:92px;height:92px;border:4px solid var(--seal);border-radius:50%;color:var(--seal);display:grid;place-items:center;font-size:26px;font-weight:700;transform:rotate(-14deg);opacity:.88;animation:press .5s ease-out}
+.stamp::after{content:"";position:absolute;inset:5px;border:1.5px solid var(--seal);border-radius:50%}
+@keyframes press{from{transform:rotate(-14deg) scale(1.6);opacity:0}to{transform:rotate(-14deg) scale(1);opacity:.88}}
+@media(max-width:600px){.stamp{width:70px;height:70px;font-size:20px;top:12px}.notice h3{padding-right:76px}}
+</style>
+<div class="card" id="confirmCard" hidden>
+  <h2>확정된 계약 일정</h2>
+  <p class="lead">확정되면 자동으로 저장됩니다. 구글 캘린더 저장과 문자 문구는 아래에서 처리하세요.</p>
+  <div class="notice" id="notice"></div>
+  <div class="row" style="margin-top:12px" id="calRow"></div>
+  <div id="calMsg" class="small muted" style="margin-top:8px"></div>
+</div>
+
+<style>
+.mtabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:12px;overflow-x:auto}
+.mtabs button{flex:none;border:0;background:none;padding:10px 14px;min-height:44px;cursor:pointer;font-weight:600;color:var(--muted);border-bottom:3px solid transparent}
+.mtabs button.on{color:var(--ink);border-color:var(--lake)}.mtabs button[disabled]{opacity:.4;cursor:not-allowed}
+.msgs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px}
+.msg{border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.msg .h{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-weight:600}
+.msg textarea{min-height:260px;font-size:15px}
+</style>
+<div class="card">
+  <h2>문자 문구</h2>
+  <p class="lead">당사자별로 준비물까지 넣은 문구를 만듭니다. 고쳐서 복사하거나, 휴대폰에서는 ‘문자 보내기’로 바로 엽니다.</p>
+  <div class="mtabs" id="mtabs"><button data-m="request">가능시간 요청</button><button data-m="confirm">확정 안내</button><button data-m="remind">전날 알림</button><button data-m="change">일정 변경</button></div>
+  <div class="row small" style="margin-bottom:10px"><label class="chk"><input type="checkbox" id="optAmt"> 금액 넣기</label><label class="chk"><input type="checkbox" id="optItems" checked> 준비물 넣기</label></div>
+  <div class="msgs" id="msgs"></div>
+</div>
+</section>
+
+<section class="view" id="v-saved" hidden>
+<style>
+.ltools{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-bottom:12px}
+.fchips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.fchips button{min-height:36px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--paper);cursor:pointer}
+.fchips button.on{background:var(--lake);color:var(--lake-ink);border-color:var(--lake)}
+.item{display:grid;grid-template-columns:150px minmax(0,1fr) auto;gap:6px 16px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.item .when{font-weight:700;font-size:16px;line-height:1.3}.item .when small{display:block;font-weight:400;color:var(--muted);font-size:13px}
+.item .what{font-weight:600}.item .who2{font-size:14px;color:var(--muted)}
+.upcoming{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px;margin-bottom:16px}
+.upcoming div{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:14px}
+.upcoming b{display:block;font-size:30px;line-height:1.1;color:var(--lake)}
+@media(max-width:640px){.item{grid-template-columns:1fr}}
+</style>
+<div class="upcoming" id="sumBox"></div>
+<div class="card">
+  <h2>저장된 계약 일정</h2>
+  <div class="ltools"><input id="q" placeholder="목적물, 이름, 연락처로 찾기"><button class="btn pri" id="btnNew2">새 계약</button></div>
+  <div class="fchips" id="fchips"></div>
+  <div id="list"></div>
+</div>
+<div class="card">
+  <h2>백업과 복원</h2>
+  <p class="lead">저장 내용을 파일로 보관하거나 다른 컴퓨터로 옮길 때 씁니다. 복원은 같은 계약을 덮어쓰고 새 계약은 추가합니다.</p>
+  <div class="row"><button class="btn" id="btnExport">백업 내보내기</button><label class="btn">백업 파일 불러오기<input type="file" id="fileImport" accept=".json,application/json" hidden></label></div>
+  <textarea id="exportBox" hidden readonly style="margin-top:10px"></textarea>
+</div>
+</section>
+
+<section class="view" id="v-office" hidden>
+<div class="card">
+  <h2>사무소 정보</h2>
+  <p class="lead">문자 서명과 기본 계약 장소, 캘린더 일정에 들어갑니다.</p>
+  <div class="grid2">
+    <label class="f"><span>사무소명</span><input data-s="office"></label>
+    <label class="f"><span>대표 중개사</span><input data-s="agentName"></label>
+    <label class="f"><span>사무소 전화</span><input data-s="phone"></label>
+    <label class="f"><span>등록번호</span><input data-s="reg"></label>
+    <label class="f" style="grid-column:1/-1"><span>기본 계약 장소(사무소 주소)</span><input data-s="place"></label>
+  </div>
+</div>
+<div class="card">
+  <h2>기본값</h2>
+  <div class="grid2">
+    <label class="f"><span>조율 기간 기본 일수</span><input type="number" min="1" max="21" data-s="days"></label>
+    <label class="f"><span>하루 시작</span><select data-s="from" id="sFrom"></select></label>
+    <label class="f"><span>하루 마감</span><select data-s="to" id="sTo"></select></label>
+    <label class="f"><span>소요시간</span><select data-s="dur"><option value="30">30분</option><option value="60">1시간</option><option value="90">1시간 30분</option><option value="120">2시간</option></select></label>
+  </div>
+</div>
+<div class="card">
+  <h2>역할별 준비물</h2>
+  <p class="lead">확정 안내·전날 알림 문자에 들어갑니다. 사무소 방식에 맞게 고쳐 쓰세요.</p>
+  <div class="grid2" id="itemsBox"></div>
+</div>
+<div class="card">
+  <h2>구글 캘린더</h2>
+  <p class="lead" id="calLead"></p>
+  <label class="chk"><input type="checkbox" data-s="autoCal"> 확정하면 바로 구글 캘린더에 저장</label><br>
+  <label class="chk"><input type="checkbox" data-s="remDay"> 하루 전 알림</label>
+  <label class="chk"><input type="checkbox" data-s="remHour"> 1시간 전 알림</label>
+</div>
+<div class="row"><button class="btn pri" id="btnSaveSet">설정 저장</button><span class="save-note" id="setNote"></span></div>
+</section>
+</main>
+
+<style>
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:10px;font-size:15px;z-index:20;max-width:calc(100% - 32px);box-shadow:0 6px 24px #0004}
+.modal{position:fixed;inset:0;background:#0007;display:grid;place-items:center;z-index:30;padding:16px}
+.modal>div{background:var(--paper);border-radius:14px;padding:20px;max-width:420px;width:100%}
+.modal p{margin:0 0 16px}
+.modal[hidden],.toast[hidden]{display:none}
+</style>
+<div class="toast" id="toast" hidden></div>
+<div class="modal" id="modal" hidden><div><p id="modalText"></p><div class="row" style="justify-content:flex-end"><button class="btn" id="modalNo">취소</button><button class="btn seal" id="modalYes">확인</button></div></div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const addDays=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ymd(d)};
+const hm=m=>`${pad(Math.floor(m/60))}:${pad(m%60)}`;
+const WD=['일','월','화','수','목','금','토'];
+const kTime=m=>{const h=Math.floor(m/60),mi=m%60,h12=h%12===0?12:h%12;return `${h<12?'오전':'오후'} ${h12}시${mi?' '+mi+'분':''}`};
+const kDate=s=>{const d=pd(s);return `${d.getMonth()+1}월 ${d.getDate()}일(${WD[d.getDay()]})`};
+const kDateY=s=>`${pd(s).getFullYear()}년 ${kDate(s)}`;
+const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
+const todayS=()=>ymd(new Date());
+const IN_ART=!!(window.claude&&typeof window.claude.use==='function');
+
+// 공휴일(참고용)
+const HOL={'2026-12-25':'성탄절','2027-01-01':'신정','2027-02-05':'설 연휴','2027-02-06':'설날','2027-02-07':'설 연휴','2027-02-08':'대체공휴일','2027-03-01':'삼일절','2027-05-05':'어린이날','2027-05-13':'부처님오신날','2027-06-06':'현충일','2027-08-15':'광복절','2027-08-16':'대체공휴일','2027-09-14':'추석 연휴','2027-09-15':'추석','2027-09-16':'추석 연휴','2027-10-03':'개천절','2027-10-04':'대체공휴일','2027-10-09':'한글날','2027-10-11':'대체공휴일','2027-12-25':'성탄절','2027-12-27':'대체공휴일'};
+
+const TYPES={'매매':['매도인','매수인'],'전세':['임대인','임차인'],'월세':['임대인','임차인'],'분양권 전매':['매도인','매수인'],'상가 매매':['매도인','매수인'],'상가 임대':['임대인','임차인'],'토지 매매':['매도인','매수인'],'기타':['갑','을']};
+const ROLE_MAP={'매도인':'임대인','매수인':'임차인','임대인':'매도인','임차인':'매수인'};
+const AMT=t=>TYPES[t][0]==='매도인'?[['price','매매대금'],['down','계약금']]:t==='전세'?[['deposit','보증금'],['down','계약금']]:TYPES[t][0]==='임대인'?[['deposit','보증금'],['rent','월차임'],['down','계약금']]:[['price','금액'],['down','계약금']];
+const COLORS=['#2f6fd6','#d9822b','#8a4fbf','#2a9d6a','#c2457a','#7a6a2a'];
+const AGENT_C='#0f5a6e';
+const STATUS=['조율중','확정','완료','취소'];
+
+const DEF_SET={office:'더호반부동산중개사무소',agentName:'이인석',phone:'053-853-1350',reg:'4219-1602',place:'경북 경산시 하양읍 서사도리로 80, 114동 103호 (더호반부동산)',days:7,from:600,to:1200,dur:60,autoCal:true,remDay:true,remHour:true,
+ items:{'매도인':'신분증, 도장, 계약금 받으실 본인 명의 계좌번호','매수인':'신분증, 도장, 계약금(계좌이체 가능하도록 준비)','임대인':'신분증, 도장, 계약금 받으실 본인 명의 계좌번호','임차인':'신분증, 도장, 계약금(계좌이체 가능하도록 준비)','갑':'신분증, 도장','을':'신분증, 도장','대리인':'위임장(인감 날인), 위임인 인감증명서, 대리인 신분증과 도장'}};
+
+let S=structuredClone(DEF_SET), R=new Map(), cur=null, sets={}, busySet=new Set(), curPid=null, mtab='request', filter='전체';
+let mcp=null, dirty=false, saveTimer=null, ready=false;
+
+/* ---------- 저장소 ---------- */
+const LS='hoban-contract-scheduler-v1';
+const Store={mode:'local',col:null,
+ async init(){
+  if(IN_ART){
+   try{const [db,user]=await Promise.all([window.claude.use('db'),window.claude.use('user')]);
+    const id=db&&user?await user.id():null;
+    if(db&&id){this.col=db.collection('data/users/'+id);this.mode='db';
+     const t=setTimeout(()=>toast('저장소 응답이 늦습니다. 잠시 후 다시 열어 주세요.'),10000);
+     const snap=await this.col.get();clearTimeout(t);
+     for(const d of snap.docs){const v=d.data();if(!v)continue;if(v.kind==='settings')S=merge(v.s);else if(v.kind==='contract')R.set(v.id,structuredClone(v))}
+     return}}catch(e){console.log('db 사용 불가',e)}
+  }
+  try{const raw=localStorage.getItem(LS);if(raw){const o=JSON.parse(raw);S=merge(o.settings);(o.records||[]).forEach(r=>R.set(r.id,r))}}catch(e){}
+ },
+ async saveRec(r){if(this.mode==='db'){await this.col.doc('c_'+r.id).set(JSON.parse(JSON.stringify(r)))}else this.flush()},
+ async delRec(id){if(this.mode==='db')await this.col.doc('c_'+id).delete();else this.flush()},
+ async saveSet(){if(this.mode==='db')await this.col.doc('settings').set({kind:'settings',s:JSON.parse(JSON.stringify(S))});else this.flush()},
+ flush(){try{localStorage.setItem(LS,JSON.stringify({settings:S,records:[...R.values()]}))}catch(e){toast('이 브라우저에서는 저장이 막혀 있습니다. 백업 내보내기를 이용하세요.')}}
+};
+function merge(s){const o=structuredClone(DEF_SET);if(s&&typeof s==='object'){Object.assign(o,s);o.items=Object.assign({},DEF_SET.items,s.items||{})}return o}
+
+/* ---------- 기록 ---------- */
+function newRec(){const start=addDays(todayS(),1),d=Math.min(21,Math.max(1,+S.days||7));
+ return{id:uid(),kind:'contract',status:'조율중',createdAt:Date.now(),updatedAt:Date.now(),property:'',type:'매매',amounts:{price:'',deposit:'',rent:'',down:''},balanceDate:'',place:S.place,memo:'',
+  parties:[{id:'p'+uid(),role:'매도인',name:'',phone:'',required:true,proxy:false},{id:'p'+uid(),role:'매수인',name:'',phone:'',required:true,proxy:false}],
+  agentRequired:true,range:{start,end:addDays(start,d-1),from:+S.from,to:+S.to,dur:+S.dur},avail:{},busy:[],confirmed:null,calEventId:null,balEventId:null}}
+function load(r){cur=r;sets={};for(const p of cur.parties)sets[p.id]=new Set(cur.avail[p.id]||[]);busySet=new Set(cur.busy||[]);curPid=cur.parties[0]?.id||'agent';renderPlan()}
+const meaningful=r=>r.property.trim()||r.parties.some(p=>p.name.trim()||p.phone.trim())||Object.values(r.avail).some(a=>a.length);
+function touch(){cur.updatedAt=Date.now();dirty=true;$('#saveNote').textContent='변경됨 · 곧 자동 저장';clearTimeout(saveTimer);saveTimer=setTimeout(()=>saveCur(),1500)}
+async function saveCur(force){clearTimeout(saveTimer);if(!ready||!cur)return;if(!force&&!meaningful(cur)){$('#saveNote').textContent='';return}
+ for(const p of cur.parties)cur.avail[p.id]=[...(sets[p.id]||[])];cur.busy=[...busySet];
+ R.set(cur.id,cur);try{await Store.saveRec(cur);dirty=false;const d=new Date();$('#saveNote').textContent=`저장됨 ${pad(d.getHours())}:${pad(d.getMinutes())}`}catch(e){$('#saveNote').textContent='저장 실패 — 다시 저장을 눌러 주세요';if(e&&e.code==='quota_exceeded')toast('저장 공간이 가득 찼습니다. 완료된 계약을 정리해 주세요.')}}
+
+/* ---------- 슬롯 ---------- */
+const days=()=>{const o=[];let s=cur.range.start;for(let i=0;i<21&&s<=cur.range.end;i++){o.push(s);s=addDays(s,1)}return o};
+const slots=()=>{const o=[];for(let m=cur.range.from;m<cur.range.to;m+=30)o.push(m);return o};
+const isWkHol=s=>{const w=pd(s).getDay();return w===0||w===6||!!HOL[s]};
+const agentP=()=>({id:'agent',role:'중개사',name:S.agentName||'중개사',required:cur.agentRequired,isAgent:true});
+const allP=()=>[...cur.parties,agentP()];
+const pColor=p=>p.isAgent?AGENT_C:COLORS[cur.parties.indexOf(p)%COLORS.length];
+const has=(p,k)=>p.isAgent?!busySet.has(k):!!sets[p.id]?.has(k);
+const hasInput=p=>p.isAgent||(sets[p.id]&&sets[p.id].size>0);
+const activeP=()=>allP().filter(p=>p.required&&hasInput(p));
+
+/* ---------- 렌더: 일정 조율 ---------- */
+function renderDeed(){const d=$('#dProp');d.textContent=cur.property.trim()||'아래에 주소를 입력하세요';d.classList.toggle('empty',!cur.property.trim());
+ $('#dType').innerHTML=`<span class="badge">${esc(cur.type)}</span>`;
+ const w=$('#dWhen');if(cur.confirmed){w.textContent=`${kDateY(cur.confirmed.date)} ${kTime(cur.confirmed.s)} ~ ${kTime(cur.confirmed.e)}`;w.classList.remove('empty')}else{w.textContent=`조율 중 (${kDate(cur.range.start)} ~ ${kDate(cur.range.end)})`;w.classList.add('empty')}
+ const st=$('#dStatus');st.textContent=cur.status;st.className='st s'+STATUS.indexOf(cur.status)}
+function renderInfo(){$$('[data-f]').forEach(el=>{el.value=cur[el.dataset.f]??''});
+ $('#amountBox').innerHTML=AMT(cur.type).map(([k,l])=>`<label class="f"><span>${l}</span><input data-a="${k}" value="${esc(cur.amounts[k])}" placeholder="예: 3억 2,000만원"></label>`).join('')}
+function renderParties(){const roles=TYPES[cur.type];
+ $('#partyList').innerHTML=cur.parties.map((p,i)=>`<div class="party" data-p="${p.id}"><span class="sw" style="background:${COLORS[i%COLORS.length]}"></span>
+  <select data-k="role" aria-label="역할">${roles.map(r=>`<option${r===p.role?' selected':''}>${r}</option>`).join('')}</select>
+  <input class="pn" data-k="name" value="${esc(p.name)}" placeholder="이름" aria-label="이름">
+  <input class="pp" data-k="phone" value="${esc(p.phone)}" placeholder="010-0000-0000" inputmode="tel" aria-label="연락처">
+  <div class="row pr"><label class="chk"><input type="checkbox" data-k="required"${p.required?' checked':''}>필수</label><label class="chk"><input type="checkbox" data-k="proxy"${p.proxy?' checked':''}>대리인</label>${cur.parties.length>1?`<button class="x" data-del="${p.id}" aria-label="삭제">×</button>`:''}</div></div>`).join('');
+ $('#agentReq').checked=cur.agentRequired}
+function timeOpts(sel,val,from,to){sel.innerHTML='';for(let m=from;m<=to;m+=30){const o=document.createElement('option');o.value=m;o.textContent=hm(m);if(m===+val)o.selected=true;sel.appendChild(o)}}
+function renderRange(){$('#rStart').value=cur.range.start;$('#rEnd').value=cur.range.end;timeOpts($('#rFrom'),cur.range.from,360,1320);timeOpts($('#rTo'),cur.range.to,420,1380);$('#rDur').value=cur.range.dur}
+function renderWho(){$('#who').innerHTML=allP().map(p=>{const n=p.isAgent?'':` <span class="cnt">${sets[p.id]?.size?Math.round(sets[p.id].size/2*10)/10+'시간':'미입력'}</span>`;
+  return `<button data-who="${p.id}" class="${p.id===curPid?'on':''}" style="--c:${pColor(p)}"><span class="sw" style="background:${pColor(p)}"></span>${esc(p.name||p.role)}${p.name?` <span class="cnt">${esc(p.role)}</span>`:''}${n}</button>`}).join('');
+ $('#btnBusy').hidden=!(mcp&&curPid==='agent')}
+function cellState(k){const ps=allP(),act=activeP();let c=0;const dots=[];for(const p of ps){const h=has(p,k);if(h&&!(p.isAgent&&!cur.agentRequired))dots.push(pColor(p));if(h&&act.includes(p))c++}
+ return{dots,h:act.length?c/act.length:0,all:act.length>1&&c===act.length}}
+function cellHTML(k){const s=cellState(k),p=allP().find(x=>x.id===curPid);const me=p&&has(p,k);
+ return{cls:[s.all?'all':'',me&&!p.isAgent?'me':'',busySet.has(k)?'busy':''].join(' '),style:`--h:${s.h.toFixed(2)};--c:${p?pColor(p):'#000'}`,inner:`<span class="dots">${s.dots.map(c=>`<i style="--c:${c}"></i>`).join('')}</span>`}}
+function renderGrid(){const D=days(),T=slots();
+ let h=`<thead><tr><th></th>${D.map(d=>{const w=pd(d).getDay(),c=HOL[d]?'hol':w===0?'sun':w===6?'sat':'';return `<th class="${c}" data-day="${d}" title="그날 전체 바꾸기"><span class="d">${pd(d).getMonth()+1}/${pd(d).getDate()}</span> ${WD[w]}${HOL[d]?`<span class="hn">${esc(HOL[d])}</span>`:''}</th>`}).join('')}</tr></thead><tbody>`;
+ for(const m of T){h+=`<tr class="${m%60===0?'hr':''}"><th data-time="${m}" title="이 시각 전체 바꾸기">${m%60===0?hm(m):'<span style="opacity:.6">'+hm(m)+'</span>'}</th>`;
+  for(const d of D){const k=d+'|'+m,c=cellHTML(k);h+=`<td data-k="${k}" class="${c.cls}" style="${c.style}" title="${esc(kDate(d)+' '+hm(m))}">${c.inner}</td>`}h+='</tr>'}
+ $('#grid').innerHTML=h+'</tbody>'}
+function refreshCells(){$$('#grid td').forEach(td=>{const c=cellHTML(td.dataset.k);td.className=c.cls;td.setAttribute('style',c.style);td.innerHTML=c.inner})}
+
+/* ---------- 추천 ---------- */
+function windows(){const act=activeP(),need=cur.range.dur/30,T=slots(),out=[];if(!act.length)return out;
+ for(const d of days()){let i=0;while(i<T.length){if(act.every(p=>has(p,d+'|'+T[i]))){let j=i;while(j+1<T.length&&act.every(p=>has(p,d+'|'+T[j+1])))j++;if(j-i+1>=need)out.push({date:d,s:T[i],e:T[j]+30});i=j+1}else i++}}return out}
+function partial(){const act=activeP(),need=cur.range.dur/30,T=slots();let best=0,cands=[];
+ for(const d of days())for(let i=0;i+need<=T.length;i++){let mn=99,miss=new Set();for(let j=i;j<i+need;j++){let c=0;for(const p of act){if(has(p,d+'|'+T[j]))c++;else miss.add(p)}mn=Math.min(mn,c)}
+  if(mn>best){best=mn;cands=[]}if(mn===best&&mn>0){const last=cands[cands.length-1];if(!(last&&last.date===d&&last.end===T[i]-30+cur.range.dur&&last.i===i-1))cands.push({date:d,s:T[i],e:T[i]+cur.range.dur,miss:[...miss],i,end:T[i]+cur.range.dur});else{last.i=i;last.end=T[i]+cur.range.dur}}}
+ return{best,total:act.length,cands:cands.slice(0,4)}}
+function renderRecs(){const box=$('#recs'),missing=cur.parties.filter(p=>p.required&&!hasInput(p));
+ let warn=missing.length?`<p class="warn">아직 가능시간이 없는 필수 당사자: ${missing.map(p=>esc(p.name||p.role)).join(', ')} — 이 분들은 빼고 계산 중입니다. 위 ‘가능시간 요청’ 문자를 먼저 보내 보세요.</p>`:'';
+ if(cur.parties.every(p=>!hasInput(p))){box.innerHTML=`<div class="empty-box">당사자 가능 시간을 격자에 칠하면 겹치는 시간이 여기에 뜹니다.</div>`+warn;return}
+ const W=windows();
+ if(W.length){const longest=Math.max(...W.map(w=>w.e-w.s));
+  box.innerHTML=`<div class="recs">${W.slice(0,6).map((w,i)=>{const tags=[];if(i===0)tags.push('가장 빠른 날');if(i===W.findIndex(x=>x.e-x.s===longest)&&longest>Math.min(...W.map(x=>x.e-x.s)))tags.push('여유 가장 넉넉');if(isWkHol(w.date))tags.push(HOL[w.date]?'공휴일':'주말');
+   const opts=[];for(let m=w.s;m+cur.range.dur<=w.e;m+=30)opts.push(`<option value="${m}">${hm(m)} ~ ${hm(m+cur.range.dur)}</option>`);
+   return `<div class="rec${i===0?' top1':''}"><div class="dt">${kDate(w.date)}</div><div class="win">${hm(w.s)} ~ ${hm(w.e)} 사이 모두 가능</div>${tags.length?`<div class="tags">${tags.map(t=>`<span>${t}</span>`).join('')}</div>`:''}
+   <div class="act"><select data-rd="${w.date}" aria-label="시작 시각">${opts.join('')}</select><button class="btn pri" data-pick="${w.date}">확정</button></div></div>`}).join('')}</div>`+warn}
+ else{const P=partial();
+  box.innerHTML=`<p class="warn">모두가 되는 ${cur.range.dur}분짜리 시간이 아직 없습니다. 가장 많이 겹치는 시간(${P.total}명 중 ${P.best}명)을 보여드립니다.</p><div class="recs" style="margin-top:12px">${P.cands.map(c=>`<div class="rec"><div class="dt">${kDate(c.date)}</div><div class="win">${hm(c.s)} ~ ${hm(c.e)}</div><div class="miss">조정 필요: ${c.miss.map(p=>esc(p.name||p.role)).join(', ')}</div><div class="act"><span></span><button class="btn" data-force="${c.date}|${c.s}">이 시간으로 확정</button></div></div>`).join('')||'<div class="empty-box">겹치는 시간이 없습니다.</div>'}</div>`+warn}}
+
+/* ---------- 확정 ---------- */
+async function confirmAt(date,s){const prev=cur.confirmed;cur.confirmed={date,s,e:s+cur.range.dur};cur.status='확정';touch();await saveCur(true);renderPlan();
+ $('#confirmCard').scrollIntoView({behavior:'smooth',block:'start'});
+ if(prev&&cur.calEventId){$('#calMsg').textContent='시간이 바뀌었습니다. 기존 캘린더 일정은 ‘캘린더에서 이전 일정 지우기’로 정리하세요.'}
+ else if(S.autoCal&&mcp&&!cur.calEventId)addToCal()}
+function partyLine(p){return `${p.role} ${p.name||'(이름 미입력)'}${p.phone?' '+p.phone:''}${p.proxy?' (대리인 참석)':''}`}
+function renderConfirm(){const c=cur.confirmed,card=$('#confirmCard');card.hidden=!c;if(!c)return;
+ const amt=AMT(cur.type).filter(([k])=>cur.amounts[k]).map(([k,l])=>`${l} ${cur.amounts[k]}`).join(' · ');
+ $('#notice').innerHTML=`<div class="stamp">${cur.status==='완료'?'완료':'확정'}</div><h3>계약 일정 안내</h3><table>
+ <tr><th>계약목적물</th><td>${esc(cur.property||'—')}</td></tr><tr><th>계약구분</th><td>${esc(cur.type)}</td></tr>
+ <tr><th>일시</th><td>${kDateY(c.date)} ${kTime(c.s)} ~ ${kTime(c.e)}</td></tr><tr><th>장소</th><td>${esc(cur.place||'—')}</td></tr>
+ ${amt?`<tr><th>금액</th><td>${esc(amt)}</td></tr>`:''}${cur.balanceDate?`<tr><th>잔금일</th><td>${kDateY(cur.balanceDate)}</td></tr>`:''}
+ <tr><th>참석</th><td>${cur.parties.map(p=>esc(partyLine(p))).join('<br>')}<br>중개사 ${esc(S.agentName)} ${esc(S.phone)}</td></tr></table>`;
+ const gl=gcalLink();
+ $('#calRow').innerHTML=(mcp?(cur.calEventId?`<span class="badge">구글 캘린더에 저장됨</span><button class="btn sm" id="calDel">캘린더에서 이전 일정 지우기</button><button class="btn sm" id="calAdd">다시 저장</button>`:`<button class="btn pri" id="calAdd">구글 캘린더에 저장</button>`):`<a class="btn pri" href="${esc(gl)}" target="_blank" rel="noopener">구글 캘린더에 추가</a>`)
+  +(IN_ART?'':`<button class="btn" id="icsBtn">.ics 파일 받기</button>`)
+  +(cur.balanceDate?(mcp?`<button class="btn" id="balAdd">${cur.balEventId?'잔금일 저장됨':'잔금일도 캘린더에'}</button>`:`<a class="btn" href="${esc(gcalLink(true))}" target="_blank" rel="noopener">잔금일도 캘린더에</a>`):'')
+  +`<button class="btn ghost" id="unconf">다시 조율</button>${cur.status==='완료'?'':'<button class="btn ghost" id="done">계약 완료 처리</button>'}`;
+ if(!mcp)$('#calMsg').textContent=IN_ART?'구글 캘린더 연결 권한을 허용하면 버튼 한 번에 바로 저장됩니다.':'이 파일을 PC에서 열면 구글 캘린더 화면이 일정 내용이 채워진 채로 열립니다. ‘저장’만 누르시면 됩니다.'}
+
+/* ---------- 구글 캘린더 ---------- */
+const iso=(d,m)=>`${d}T${hm(m)}:00`;
+function calDesc(){const amt=AMT(cur.type).filter(([k])=>cur.amounts[k]).map(([k,l])=>`${l}: ${cur.amounts[k]}`);
+ return [`계약목적물: ${cur.property}`,`계약구분: ${cur.type}`,...amt,cur.balanceDate?`잔금일: ${cur.balanceDate}`:'','',...cur.parties.map(partyLine),cur.memo?'\n메모: '+cur.memo:'','\n— 계약 일정 조율 앱에서 등록'].filter(x=>x!=='').join('\n')}
+const calTitle=bal=>`[${cur.type}${bal?' 잔금':' 계약'}] ${cur.property||'계약목적물 미입력'}`;
+function gcalLink(bal){const c=cur.confirmed;if(!c)return '#';const f=(d,m)=>d.replace(/-/g,'')+'T'+hm(m).replace(':','')+'00';
+ const dates=bal?`${cur.balanceDate.replace(/-/g,'')}/${addDays(cur.balanceDate,1).replace(/-/g,'')}`:`${f(c.date,c.s)}/${f(c.date,c.e)}`;
+ return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(calTitle(bal))+'&dates='+dates+'&ctz=Asia/Seoul&details='+encodeURIComponent(calDesc())+'&location='+encodeURIComponent(bal?'':cur.place)}
+const pickId=p=>p&&(p.id||p.event?.id||p.eventId)||null;
+function mcpErr(e){const c=e&&e.code;return c==='needs_reauth'?'구글 캘린더 연결이 만료됐습니다. claude.ai 설정 → 커넥터에서 다시 연결해 주세요.':c==='server_not_connected'?'구글 캘린더가 연결돼 있지 않습니다. claude.ai 설정 → 커넥터에서 추가해 주세요.':c==='approval_required'||c==='not_in_manifest'?'캘린더 사용을 허용해야 저장됩니다. 버튼을 다시 눌러 허용해 주세요.':c==='tool_error'?'캘린더가 요청을 거절했습니다: '+(e.message||''):c==='server_unavailable'||c==='upstream_error'?'캘린더 응답이 없습니다. 저장됐는지 캘린더에서 먼저 확인한 뒤 다시 시도하세요.':'캘린더 저장에 실패했습니다.'}
+async function addToCal(){if(!mcp||!cur.confirmed)return;const c=cur.confirmed,m=$('#calMsg');m.textContent='구글 캘린더에 저장하는 중…';
+ const rem=[];if(S.remDay)rem.push({method:'popup',minutes:1440});if(S.remHour)rem.push({method:'popup',minutes:60});
+ try{const r=await mcp.callTool('Google Calendar','create_event',{summary:calTitle(),startTime:iso(c.date,c.s),endTime:iso(c.date,c.e),timeZone:'Asia/Seoul',location:cur.place,description:calDesc(),...(rem.length?{overrideReminders:rem}:{useDefaultReminders:true})});
+  cur.calEventId=pickId(r.payload)||'saved';touch();await saveCur(true);renderConfirm();$('#calMsg').textContent='구글 캘린더에 저장했습니다.';toast('구글 캘린더에 저장했습니다')}
+ catch(e){m.textContent=mcpErr(e)}}
+async function addBal(){if(!mcp||!cur.balanceDate||cur.balEventId)return;try{const r=await mcp.callTool('Google Calendar','create_event',{summary:calTitle(true),startTime:cur.balanceDate+'T00:00:00',endTime:addDays(cur.balanceDate,1)+'T00:00:00',allDay:true,timeZone:'Asia/Seoul',description:calDesc()});
+ cur.balEventId=pickId(r.payload)||'saved';touch();await saveCur(true);renderConfirm();toast('잔금일을 캘린더에 저장했습니다')}catch(e){$('#calMsg').textContent=mcpErr(e)}}
+async function delCal(){const id=cur.calEventId;if(!mcp||!id)return;if(id==='saved'){cur.calEventId=null;touch();renderConfirm();$('#calMsg').textContent='이전 일정 번호를 몰라 자동 삭제가 안 됩니다. 캘린더에서 직접 지워 주세요.';return}
+ if(!await ask('구글 캘린더에서 이전 계약 일정을 지울까요? 되돌릴 수 없습니다.'))return;
+ try{await mcp.callTool('Google Calendar','delete_event',{eventId:id,notificationLevel:'NONE'});cur.calEventId=null;touch();await saveCur(true);renderConfirm();$('#calMsg').textContent='이전 일정을 지웠습니다. 새 시간으로 저장하려면 ‘구글 캘린더에 저장’을 누르세요.'}catch(e){$('#calMsg').textContent=mcpErr(e)}}
+async function importBusy(){if(!mcp)return;const n=$('#busyNote');n.innerHTML='<p class="warn">구글 캘린더에서 이 기간 일정을 읽는 중…</p>';
+ try{const r=await mcp.callTool('Google Calendar','list_events',{startTime:cur.range.start+'T00:00:00',endTime:addDays(cur.range.end,1)+'T00:00:00',pageSize:250,orderBy:'startTime'},{cache:false});
+  const p=r.payload||{},arr=Array.isArray(p)?p:(p.events||p.items||[]);let cnt=0;
+  for(const ev of arr){if(!ev||ev.transparency==='transparent')continue;const st=ev.start?.dateTime||(typeof ev.start==='string'?ev.start:null)||ev.startTime,en=ev.end?.dateTime||(typeof ev.end==='string'?ev.end:null)||ev.endTime;
+   if(!st||!en||String(st).length<=10||ev.allDay)continue;const a=new Date(st),b=new Date(en);if(isNaN(a)||isNaN(b))continue;
+   for(const d of days())for(const m of slots()){const s0=pd(d);s0.setMinutes(m);const s1=new Date(s0.getTime()+30*60000);if(s0<b&&s1>a){busySet.add(d+'|'+m)}}cnt++}
+  n.innerHTML=`<p class="warn" style="background:var(--soft);color:var(--lake)">캘린더 일정 ${cnt}건을 ‘중개사 다른 일정’으로 표시했습니다. 종일 일정은 제외했습니다.</p>`;touch();refreshCells();renderWho();renderRecs()}
+ catch(e){n.innerHTML=`<p class="warn">${esc(mcpErr(e))}</p>`}}
+function icsDownload(){const c=cur.confirmed;if(!c)return;const z=(d,m)=>{const t=pd(d);t.setMinutes(m);return t.toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'')};
+ const e=s=>s.replace(/\\/g,'\\\\').replace(/\n/g,'\\n').replace(/[,;]/g,m=>'\\'+m);
+ const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//hoban//contract//KO','BEGIN:VEVENT','UID:'+cur.id+'@hoban','DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,''),'DTSTART:'+z(c.date,c.s),'DTEND:'+z(c.date,c.e),'SUMMARY:'+e(calTitle()),'LOCATION:'+e(cur.place),'DESCRIPTION:'+e(calDesc()),'BEGIN:VALARM','TRIGGER:-P1D','ACTION:DISPLAY','DESCRIPTION:내일 계약','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
+ dl(new Blob([ics],{type:'text/calendar'}),`계약일정 ${c.date}.ics`)}
+function dl(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+
+/* ---------- 문자 ---------- */
+function items(p){let t=S.items[p.role]||S.items['갑'];if(p.proxy)t+=`\n  (대리인 참석 시 추가: ${S.items['대리인']})`;return t}
+function amtLines(){return $('#optAmt').checked?AMT(cur.type).filter(([k])=>cur.amounts[k]).map(([k,l])=>`■ ${l} : ${cur.amounts[k]}`).join('\n'):''}
+const sign=()=>`${S.office} ${S.agentName}\n☎ ${S.phone}`;
+function msgFor(p,kind){const nm=p?(p.name||p.role)+'님':'안녕하세요',c=cur.confirmed,prop=cur.property||'(계약목적물)';const it=$('#optItems').checked;
+ if(kind==='request')return `[${S.office}] 계약 일정 조율 요청\n\n${nm}, 안녕하세요.\n${S.office} ${S.agentName}입니다.\n\n■ 계약목적물 : ${prop}\n■ 계약구분 : ${cur.type}\n\n위 계약 일정을 잡으려고 합니다.\n${kDate(cur.range.start)} ~ ${kDate(cur.range.end)} 중 가능하신 날짜와 시간대를 답장으로 알려 주세요.\n(예: 12/10 오후 2시~6시, 12/12 종일 가능)\n\n계약은 ${cur.range.dur>=60?(cur.range.dur/60)+'시간':cur.range.dur+'분'} 정도 걸립니다.\n감사합니다.\n\n${sign()}`;
+ if(!c)return '';const when=`${kDateY(c.date)} ${kTime(c.s)}`;const am=amtLines();
+ const itemLine=p?(it?`■ 준비물 : ${items(p)}\n`:''):(it?cur.parties.map(q=>`■ ${q.role} 준비물 : ${items(q)}`).filter((v,i,a)=>a.indexOf(v)===i).join('\n')+'\n':'');
+ if(kind==='confirm')return `[${S.office}] 계약 일정 안내\n\n${p?nm+', 안녕하세요.\n':'안녕하세요.\n'}${S.office} ${S.agentName}입니다.\n아래와 같이 계약 일정이 확정되어 안내드립니다.\n\n■ 계약목적물 : ${prop}\n■ 계약구분 : ${cur.type}\n■ 일시 : ${when} ~ ${kTime(c.e)}\n■ 장소 : ${cur.place}\n${am?am+'\n':''}${itemLine}\n일정 변경이 필요하시면 미리 연락 부탁드립니다.\n감사합니다.\n\n${sign()}`;
+ if(kind==='remind')return `[${S.office}] 내일 계약 안내\n\n${p?nm+', ':''}내일 ${kDate(c.date)} ${kTime(c.s)}에 계약이 있어 다시 알려드립니다.\n\n■ 계약목적물 : ${prop}\n■ 장소 : ${cur.place}\n${itemLine}\n늦으시거나 변동이 생기면 꼭 연락 주세요.\n\n${sign()}`;
+ if(kind==='change')return `[${S.office}] 계약 일정 변경 안내\n\n${p?nm+', ':''}${prop} ${cur.type} 계약 일정이 아래와 같이 변경되었습니다.\n\n■ 변경 일시 : ${when} ~ ${kTime(c.e)}\n■ 장소 : ${cur.place}\n\n불편을 드려 죄송합니다. 확인 부탁드립니다.\n\n${sign()}`;return ''}
+function renderMsgs(){$$('#mtabs button').forEach(b=>{b.classList.toggle('on',b.dataset.m===mtab);b.disabled=b.dataset.m!=='request'&&!cur.confirmed});
+ if(mtab!=='request'&&!cur.confirmed)mtab='request',$$('#mtabs button').forEach(b=>b.classList.toggle('on',b.dataset.m==='request'));
+ const list=cur.parties.map(p=>({p,t:msgFor(p,mtab)}));if(mtab!=='request')list.push({p:null,t:msgFor(null,mtab)});
+ $('#msgs').innerHTML=list.map((x,i)=>{const ph=x.p?.phone?.replace(/[^0-9+]/g,'');return `<div class="msg"><div class="h"><span>${x.p?esc((x.p.name||'이름 미입력')+' · '+x.p.role):'단체방·공통용'}</span><span class="muted small">${x.p?esc(x.p.phone||'연락처 없음'):''}</span></div>
+  <textarea data-mi="${i}">${esc(x.t)}</textarea><div class="row"><button class="btn sm pri" data-copy="${i}">복사</button>${ph?`<a class="btn sm" href="sms:${esc(ph)}?&body=${encodeURIComponent(x.t)}" data-sms="${i}">문자 보내기</a>`:''}</div></div>`}).join('')}
+
+function renderPlan(){renderDeed();renderInfo();renderParties();renderRange();renderWho();renderGrid();renderRecs();renderConfirm();renderMsgs()}
+
+/* ---------- 저장 목록 ---------- */
+function sortKey(r){return r.confirmed?r.confirmed.date+hm(r.confirmed.s):'9'+r.range.start}
+function renderList(){const q=$('#q').value.trim().toLowerCase(),t=todayS();const all=[...R.values()];
+ const up=all.filter(r=>r.status==='확정'&&r.confirmed&&r.confirmed.date>=t),wk=up.filter(r=>r.confirmed.date<=addDays(t,6));
+ $('#sumBox').innerHTML=`<div><b>${up.filter(r=>r.confirmed.date===t).length}</b>오늘 계약</div><div><b>${wk.length}</b>7일 안 계약</div><div><b>${all.filter(r=>r.status==='조율중').length}</b>조율 중</div><div><b>${all.length}</b>전체 저장</div>`;
+ $('#fchips').innerHTML=['전체',...STATUS].map(s=>`<button data-fs="${s}" class="${s===filter?'on':''}">${s}</button>`).join('');
+ const rows=all.filter(r=>(filter==='전체'||r.status===filter)&&(!q||[r.property,r.type,...r.parties.flatMap(p=>[p.name,p.phone])].join(' ').toLowerCase().includes(q)))
+  .sort((a,b)=>{const ua=a.status==='확정'&&a.confirmed?.date>=t?0:a.status==='조율중'?1:2,ub=b.status==='확정'&&b.confirmed?.date>=t?0:b.status==='조율중'?1:2;return ua-ub||(ua===2?sortKey(b).localeCompare(sortKey(a)):sortKey(a).localeCompare(sortKey(b)))});
+ $('#list').innerHTML=rows.length?rows.map(r=>`<div class="item"><div class="when">${r.confirmed?`${kDate(r.confirmed.date)}<small>${hm(r.confirmed.s)} ~ ${hm(r.confirmed.e)}</small>`:`<span class="muted">조율 기간</span><small>${kDate(r.range.start)} ~ ${kDate(r.range.end)}</small>`}</div>
+  <div><div class="what"><span class="badge">${esc(r.type)}</span> ${esc(r.property||'계약목적물 미입력')}</div><div class="who2">${r.parties.map(p=>esc(p.role+' '+(p.name||'—'))).join(' · ')}</div></div>
+  <div class="row"><span class="st s${STATUS.indexOf(r.status)}">${r.status}</span><select data-ss="${r.id}" aria-label="상태" style="width:auto;min-height:36px;padding:4px 8px;font-size:14px">${STATUS.map(s=>`<option${s===r.status?' selected':''}>${s}</option>`).join('')}</select><button class="btn sm pri" data-open="${r.id}">열기</button><button class="btn sm" data-dup="${r.id}">복제</button><button class="btn sm ghost" data-rm="${r.id}">삭제</button></div></div>`).join('')
+  :`<div class="empty-box">${all.length?'조건에 맞는 계약이 없습니다.':'아직 저장된 계약이 없습니다. ‘새 계약’으로 시작하세요.'}</div>`}
+
+/* ---------- 설정 ---------- */
+function renderSettings(){$('#officeLine').textContent=`${S.office} · 대표 ${S.agentName} · ${S.phone}`;
+ timeOpts($('#sFrom'),S.from,360,1320);timeOpts($('#sTo'),S.to,420,1380);
+ $$('[data-s]').forEach(el=>{const v=S[el.dataset.s];if(el.type==='checkbox')el.checked=!!v;else el.value=v});
+ $('#itemsBox').innerHTML=Object.keys(DEF_SET.items).map(k=>`<label class="f"><span>${k==='대리인'?'대리인 참석 시':k}</span><textarea data-it="${k}" style="min-height:76px">${esc(S.items[k])}</textarea></label>`).join('');
+ $('#calLead').textContent=mcp?'이 페이지가 형님 구글 캘린더 커넥터로 직접 일정을 만듭니다. 처음 한 번은 허용을 눌러 주세요.':IN_ART?'구글 캘린더 커넥터를 쓸 수 없는 화면입니다. 확정 화면의 ‘구글 캘린더에 추가’ 링크로 저장합니다.':'PC 파일 버전은 ‘구글 캘린더에 추가’를 누르면 내용이 채워진 구글 캘린더 화면이 열립니다. 자동 저장은 클로드에 올린 버전에서 동작합니다.'}
+
+/* ---------- 공용 UI ---------- */
+let tT;function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(tT);tT=setTimeout(()=>e.hidden=true,2600)}
+function ask(t){return new Promise(res=>{$('#modalText').textContent=t;$('#modal').hidden=false;const done=v=>{$('#modal').hidden=true;$('#modalYes').onclick=$('#modalNo').onclick=null;res(v)};$('#modalYes').onclick=()=>done(true);$('#modalNo').onclick=()=>done(false)})}
+async function copy(t){try{await navigator.clipboard.writeText(t);toast('복사했습니다')}catch(e){toast('복사가 막혀 있습니다. 글을 길게 눌러 직접 복사해 주세요.')}}
+function route(){const v=['plan','saved','office'].includes(location.hash.slice(1))?location.hash.slice(1):'plan';
+ $$('.view').forEach(s=>s.hidden=s.id!=='v-'+v);$$('nav.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));
+ if(v==='saved')renderList();if(v==='office')renderSettings()}
+
+/* ---------- 이벤트: 계약 정보·당사자·기간 ---------- */
+document.addEventListener('input',e=>{const el=e.target;if(!cur)return;
+ if(el.dataset.f&&el.dataset.f!=='type'){cur[el.dataset.f]=el.value;renderDeed();touch();if(['property','place'].includes(el.dataset.f))renderMsgsSoft()}
+ else if(el.dataset.a){cur.amounts[el.dataset.a]=el.value;touch();renderMsgsSoft()}
+ else if(el.closest('#partyList')&&el.dataset.k&&el.type!=='checkbox'&&el.tagName!=='SELECT'){const p=cur.parties.find(x=>x.id===el.closest('.party').dataset.p);p[el.dataset.k]=el.value;touch();renderWho();renderMsgsSoft()}});
+let msgT;function renderMsgsSoft(){clearTimeout(msgT);msgT=setTimeout(()=>{if(!document.activeElement?.matches('#msgs textarea'))renderMsgs()},500)}
+document.addEventListener('change',e=>{const el=e.target;if(!cur)return;
+ if(el.id==='selType'){const old=cur.type;cur.type=el.value;const nr=TYPES[cur.type];cur.parties.forEach((p,i)=>{if(!nr.includes(p.role))p.role=nr.includes(ROLE_MAP[p.role])?ROLE_MAP[p.role]:nr[Math.min(i,1)]});touch();renderPlan()}
+ else if(el.closest('#partyList')&&el.dataset.k){const p=cur.parties.find(x=>x.id===el.closest('.party').dataset.p);p[el.dataset.k]=el.type==='checkbox'?el.checked:el.value;touch();renderWho();refreshCells();renderRecs();renderMsgs()}
+ else if(el.id==='agentReq'){cur.agentRequired=el.checked;touch();renderWho();refreshCells();renderRecs()}
+ else if(['rStart','rEnd','rFrom','rTo','rDur'].includes(el.id)){const r=cur.range;
+  if(el.id==='rStart'&&el.value){const len=Math.round((pd(r.end)-pd(r.start))/864e5);r.start=el.value;r.end=addDays(el.value,len)}
+  if(el.id==='rEnd'&&el.value)r.end=el.value;if(r.end<r.start)r.end=r.start;if(Math.round((pd(r.end)-pd(r.start))/864e5)>20){r.end=addDays(r.start,20);toast('조율 기간은 최대 21일입니다')}
+  if(el.id==='rFrom')r.from=+el.value;if(el.id==='rTo')r.to=+el.value;if(r.to<=r.from)r.to=Math.min(1380,r.from+60);if(el.id==='rDur')r.dur=+el.value;
+  touch();renderRange();renderDeed();renderGrid();renderRecs();renderMsgs()}
+ else if(el.matches('[data-ss]')){const r=R.get(el.dataset.ss);r.status=el.value;r.updatedAt=Date.now();Store.saveRec(r);if(cur&&cur.id===r.id){cur.status=r.status;renderDeed()}renderList()}
+ else if(el.id==='optAmt'||el.id==='optItems')renderMsgs();
+ else if(el.id==='fileImport'&&el.files[0]){el.files[0].text().then(async t=>{try{const o=JSON.parse(t);const recs=(o.records||[]).filter(r=>r&&r.id&&r.range&&Array.isArray(r.parties));
+  for(const r of recs){r.kind='contract';R.set(r.id,r);await Store.saveRec(r)}if(o.settings){S=merge(o.settings);await Store.saveSet()}toast(`${recs.length}건을 불러왔습니다`);renderList();renderSettings()}catch(err){toast('백업 파일을 읽을 수 없습니다')}el.value=''})}});
+$('#btnAddParty').onclick=()=>{const roles=TYPES[cur.type],cnt=cur.parties.length;const p={id:'p'+uid(),role:roles[cnt%2],name:'',phone:'',required:true,proxy:false};cur.parties.push(p);sets[p.id]=new Set();touch();renderParties();renderWho();renderMsgs()};
+$('#partyList').addEventListener('click',async e=>{const b=e.target.closest('[data-del]');if(!b)return;const p=cur.parties.find(x=>x.id===b.dataset.del);
+ if((sets[p.id]?.size||p.name)&&!await ask(`${p.name||p.role} 님을 당사자에서 뺄까요? 입력한 가능 시간도 지워집니다.`))return;
+ cur.parties=cur.parties.filter(x=>x.id!==p.id);delete sets[p.id];delete cur.avail[p.id];if(curPid===p.id)curPid=cur.parties[0].id;touch();renderPlan()});
+
+/* ---------- 격자 입력 ---------- */
+let drag=null,lastPT='mouse';
+const curParty=()=>allP().find(p=>p.id===curPid);
+function setK(p,k,on){if(p.isAgent){on?busySet.delete(k):busySet.add(k)}else{(sets[p.id]||(sets[p.id]=new Set()))[on?'add':'delete'](k)}}
+function paint(td){const p=curParty();if(!p||!drag)return;setK(p,td.dataset.k,drag.on);const c=cellHTML(td.dataset.k);td.className=c.cls;td.setAttribute('style',c.style);td.innerHTML=c.inner}
+function commitGrid(){touch();refreshCells();renderWho();renderRecs()}
+const grid=$('#grid');
+grid.addEventListener('pointerdown',e=>{lastPT=e.pointerType;const td=e.target.closest('td');if(!td||e.pointerType==='touch')return;e.preventDefault();const p=curParty();drag={on:!has(p,td.dataset.k)};paint(td)});
+grid.addEventListener('pointerover',e=>{if(!drag)return;const td=e.target.closest('td');if(td)paint(td)});
+window.addEventListener('pointerup',()=>{if(drag){drag=null;commitGrid()}});
+grid.addEventListener('click',e=>{const p=curParty();if(!p)return;const td=e.target.closest('td');
+ if(td&&lastPT==='touch'){setK(p,td.dataset.k,!has(p,td.dataset.k));commitGrid();return}
+ const dh=e.target.closest('th[data-day]'),th=e.target.closest('th[data-time]');
+ if(dh||th){const ks=dh?slots().map(m=>dh.dataset.day+'|'+m):days().map(d=>d+'|'+th.dataset.time);const on=!ks.every(k=>has(p,k));ks.forEach(k=>setK(p,k,on));commitGrid()}});
+$('#who').addEventListener('click',e=>{const b=e.target.closest('[data-who]');if(!b)return;curPid=b.dataset.who;renderWho();refreshCells()});
+$('#quick').addEventListener('click',e=>{const q=e.target.closest('[data-q]')?.dataset.q;if(!q)return;const p=curParty();
+ const test={all:()=>true,'weekday-eve':(d,m)=>!isWkHol(d)&&m>=1080,weekend:d=>isWkHol(d),am:(d,m)=>m<720,pm:(d,m)=>m>=720&&m<1080,clear:()=>false}[q];
+ for(const d of days())for(const m of slots()){const k=d+'|'+m;if(q==='clear')setK(p,k,p.isAgent);else if(test(d,m))setK(p,k,true)}commitGrid()});
+$('#btnBusy').onclick=importBusy;
+
+/* ---------- 추천·확정·문자 ---------- */
+$('#recs').addEventListener('click',e=>{const b=e.target.closest('[data-pick]');if(b){confirmAt(b.dataset.pick,+b.parentElement.querySelector('select').value);return}
+ const f=e.target.closest('[data-force]');if(f){const[d,s]=f.dataset.force.split('|');confirmAt(d,+s)}});
+$('#confirmCard').addEventListener('click',async e=>{const id=e.target.id;
+ if(id==='calAdd')addToCal();else if(id==='calDel')delCal();else if(id==='balAdd')addBal();else if(id==='icsBtn')icsDownload();
+ else if(id==='unconf'){if(!await ask('확정을 풀고 다시 조율할까요? 입력한 가능 시간은 그대로 남습니다.'))return;cur.confirmed=null;cur.status='조율중';touch();await saveCur(true);mtab='request';renderPlan();if(cur.calEventId)toast('캘린더에 저장된 일정은 따로 지워 주세요')}
+ else if(id==='done'){cur.status='완료';touch();await saveCur(true);renderDeed();renderConfirm();toast('계약 완료로 표시했습니다')}});
+$('#mtabs').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b||b.disabled)return;mtab=b.dataset.m;renderMsgs()});
+$('#msgs').addEventListener('click',e=>{const c=e.target.closest('[data-copy]');if(c)copy($(`#msgs textarea[data-mi="${c.dataset.copy}"]`).value)});
+$('#msgs').addEventListener('input',e=>{const t=e.target.closest('textarea');if(!t)return;const a=$(`#msgs [data-sms="${t.dataset.mi}"]`);if(a)a.href=a.href.split('body=')[0]+'body='+encodeURIComponent(t.value)});
+
+/* ---------- 상단·목록·설정 버튼 ---------- */
+async function startNew(){if(cur&&dirty)await saveCur();load(newRec());location.hash='plan';toast('새 계약을 시작합니다')}
+$('#btnNew').onclick=startNew;$('#btnNew2').onclick=startNew;
+$('#btnSave').onclick=async()=>{await saveCur(true);toast('저장했습니다')};
+$('#q').addEventListener('input',renderList);
+$('#fchips').addEventListener('click',e=>{const b=e.target.closest('[data-fs]');if(b){filter=b.dataset.fs;renderList()}});
+$('#list').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.open){if(cur&&dirty)await saveCur();load(structuredClone(R.get(b.dataset.open)));location.hash='plan'}
+ else if(b.dataset.dup){const o=structuredClone(R.get(b.dataset.dup));const m={};o.parties.forEach(p=>{const n='p'+uid();m[p.id]=n;p.id=n});o.avail={};o.busy=[];o.id=uid();o.status='조율중';o.confirmed=null;o.calEventId=o.balEventId=null;o.createdAt=o.updatedAt=Date.now();o.property=o.property+' (복제)';R.set(o.id,o);await Store.saveRec(o);load(o);location.hash='plan';toast('복제했습니다. 시간은 새로 받으세요')}
+ else if(b.dataset.rm){const r=R.get(b.dataset.rm);if(!await ask(`‘${r.property||'계약목적물 미입력'}’ 일정을 삭제할까요? 되돌릴 수 없습니다.`))return;R.delete(r.id);await Store.delRec(r.id);if(cur&&cur.id===r.id)load(newRec());renderList();toast('삭제했습니다')}});
+$('#btnExport').onclick=()=>{const data=JSON.stringify({app:'hoban-contract-scheduler',version:1,exportedAt:new Date().toISOString(),settings:S,records:[...R.values()]},null,1);
+ if(IN_ART){const b=$('#exportBox');b.hidden=false;b.value=data;b.select();copy(data);toast('백업 내용을 복사했습니다. 메모장에 붙여 .json으로 저장하세요')}else dl(new Blob([data],{type:'application/json'}),`계약일정 백업 ${todayS()}.json`)};
+$('#btnSaveSet').onclick=async()=>{$$('[data-s]').forEach(el=>{const k=el.dataset.s;S[k]=el.type==='checkbox'?el.checked:['days','from','to','dur'].includes(k)?+el.value:el.value});
+ $$('[data-it]').forEach(el=>S.items[el.dataset.it]=el.value);try{await Store.saveSet();$('#setNote').textContent='저장했습니다';renderSettings();renderMsgs()}catch(e){$('#setNote').textContent='저장 실패'}};
+window.addEventListener('hashchange',route);
+window.addEventListener('beforeunload',e=>{if(dirty&&Store.mode==='local'){saveCur()}});
+
+/* ---------- 시작 ---------- */
+$('#selType').innerHTML=Object.keys(TYPES).map(t=>`<option>${t}</option>`).join('');
+load(newRec());route();
+(async()=>{await Store.init();ready=true;
+ $('#chipStore').textContent=Store.mode==='db'?'클로드 계정에 저장':'이 컴퓨터 브라우저에 저장';
+ if(IN_ART){try{mcp=await window.claude.use('mcp')}catch(e){mcp=null}}
+ $('#chipCal').textContent=mcp?'구글 캘린더 자동 저장':'구글 캘린더 링크 저장';
+ const t=todayS(),open=[...R.values()].filter(r=>r.status==='조율중').sort((a,b)=>b.updatedAt-a.updatedAt)[0];
+ if(!meaningful(cur)){const n=newRec();if(open&&Date.now()-open.updatedAt<3*864e5)load(structuredClone(open));else load(n)}
+ renderSettings();route();
+ const today=[...R.values()].filter(r=>r.status==='확정'&&r.confirmed?.date===t);if(today.length)toast(`오늘 계약 ${today.length}건이 있습니다`)})();
+}
+</script>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+</body>
+</html>

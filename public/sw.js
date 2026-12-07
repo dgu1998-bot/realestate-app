@@ -36,6 +36,8 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   // 외부 자원(지도 타일·공공데이터 API 등)은 그대로 통과시킨다
   if (url.origin !== self.location.origin) return;
+  // 계약 일정 조율 앱(/contract/)은 자체 서비스워커가 처리한다
+  if (url.pathname.includes('/contract/')) return;
 
   // 정적 자원: 캐시 우선 + 백그라운드 갱신
   if (ASSET_DESTS.includes(req.destination)) {
