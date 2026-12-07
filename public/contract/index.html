@@ -36,6 +36,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .btn[disabled]{opacity:.45;cursor:not-allowed}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .muted{color:var(--muted)}.small{font-size:14px}
+[hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -283,6 +284,32 @@ table.g{border-collapse:separate;border-spacing:0;user-select:none;-webkit-user-
   <p class="lead">확정 안내·전날 알림 문자에 들어갑니다. 사무소 방식에 맞게 고쳐 쓰세요.</p>
   <div class="grid2" id="itemsBox"></div>
 </div>
+<style>
+.sbstate{display:flex;align-items:center;gap:8px;font-weight:600;margin:4px 0 14px}
+.sbstate i{width:10px;height:10px;border-radius:50%;background:var(--muted)}
+.sbstate.on i{background:#2a9d6a}.sbstate.err i{background:var(--seal)}
+details.sql{margin-top:14px;border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+details.sql summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}
+details.sql pre{overflow-x:auto;background:var(--bg);padding:12px;border-radius:8px;font-size:13px;line-height:1.5;white-space:pre}
+</style>
+<div class="card" id="sbCard">
+  <h2>수파베이스 (클라우드 저장)</h2>
+  <p class="lead" id="sbLead">연결하면 계약 기록이 수파베이스에 저장되어 PC와 휴대폰에서 같은 내용을 봅니다. 본인 계정으로 로그인한 사람만 자기 기록을 읽고 쓸 수 있습니다.</p>
+  <div id="sbBody">
+  <div class="sbstate" id="sbState"><i></i><span>연결 안 됨 — 이 기기에만 저장 중</span></div>
+  <div class="grid2">
+    <label class="f" style="grid-column:1/-1"><span>프로젝트 URL</span><input id="sbUrl" placeholder="https://xxxxxxxx.supabase.co" autocomplete="off"></label>
+    <label class="f" style="grid-column:1/-1"><span>공개 키 (Publishable key 또는 anon key)</span><input id="sbKey" placeholder="sb_publishable_… 또는 eyJ…" autocomplete="off"></label>
+    <label class="f"><span>로그인 이메일</span><input id="sbEmail" type="email" autocomplete="username"></label>
+    <label class="f"><span>비밀번호</span><input id="sbPw" type="password" autocomplete="current-password"></label>
+  </div>
+  <div class="row" style="margin-top:12px"><button class="btn pri" id="sbLogin">연결하고 로그인</button><button class="btn" id="sbSignup">처음이면 계정 만들기</button><button class="btn" id="sbSync" hidden>지금 동기화</button><button class="btn" id="sbLink" hidden>다른 기기 연결 링크 복사</button><button class="btn ghost" id="sbOut" hidden>로그아웃</button></div>
+  <p class="small muted" id="sbMsg" style="margin:10px 0 0"></p>
+  <details class="sql"><summary>처음 한 번: 수파베이스에 테이블 만들기 (SQL)</summary>
+   <p class="small">수파베이스 대시보드 → SQL Editor → New query에 아래를 붙여넣고 Run을 누르세요.</p>
+   <pre id="sbSql"></pre><button class="btn sm" id="sbSqlCopy">SQL 복사</button></details>
+  </div>
+</div>
 <div class="card">
   <h2>구글 캘린더</h2>
   <p class="lead" id="calLead"></p>
@@ -352,11 +379,76 @@ const Store={mode:'local',col:null,
   }
   try{const raw=localStorage.getItem(LS);if(raw){const o=JSON.parse(raw);S=merge(o.settings);(o.records||[]).forEach(r=>R.set(r.id,r))}}catch(e){}
  },
- async saveRec(r){if(this.mode==='db'){await this.col.doc('c_'+r.id).set(JSON.parse(JSON.stringify(r)))}else this.flush()},
- async delRec(id){if(this.mode==='db')await this.col.doc('c_'+id).delete();else this.flush()},
- async saveSet(){if(this.mode==='db')await this.col.doc('settings').set({kind:'settings',s:JSON.parse(JSON.stringify(S))});else this.flush()},
+ async saveRec(r){if(this.mode==='db'){await this.col.doc('c_'+r.id).set(JSON.parse(JSON.stringify(r)))}else{this.flush();await Supa.putRec(r)}},
+ async delRec(id){if(this.mode==='db')await this.col.doc('c_'+id).delete();else{this.flush();await Supa.delRec(id)}},
+ async saveSet(){if(this.mode==='db')await this.col.doc('settings').set({kind:'settings',s:JSON.parse(JSON.stringify(S))});else{this.flush();await Supa.putSet()}},
  flush(){try{localStorage.setItem(LS,JSON.stringify({settings:S,records:[...R.values()]}))}catch(e){toast('이 브라우저에서는 저장이 막혀 있습니다. 백업 내보내기를 이용하세요.')}}
 };
+/* ---------- 수파베이스 동기화 ---------- */
+const SB_TABLE='contract_records',SB_LIB='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.1/dist/umd/supabase.js';
+const SB_SQL=`-- 계약 일정 조율 앱 저장 테이블
+create table if not exists public.contract_records (
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  id text not null,
+  kind text not null default 'contract',
+  data jsonb not null,
+  updated_at timestamptz not null default now(),
+  primary key (user_id, id)
+);
+
+-- 본인 기록만 읽고 쓰기 (행 단위 보안)
+alter table public.contract_records enable row level security;
+create policy "own select" on public.contract_records for select to authenticated using ((select auth.uid()) = user_id);
+create policy "own insert" on public.contract_records for insert to authenticated with check ((select auth.uid()) = user_id);
+create policy "own update" on public.contract_records for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+create policy "own delete" on public.contract_records for delete to authenticated using ((select auth.uid()) = user_id);
+grant select, insert, update, delete on public.contract_records to authenticated;`;
+const lsGet=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const Supa={client:null,user:null,last:null,err:'',
+ get on(){return !!(this.client&&this.user)},
+ cfg(){return lsGet(LS+'-supa',null)},
+ pend(){return lsGet(LS+'-supa-pending',{put:[],del:[],set:false})},
+ setPend(p){lsSet(LS+'-supa-pending',p)},
+ mark(kind,id){const p=this.pend();if(kind==='put'&&!p.put.includes(id))p.put.push(id);if(kind==='del'){p.put=p.put.filter(x=>x!==id);if(!p.del.includes(id))p.del.push(id)}if(kind==='set')p.set=true;this.setPend(p)},
+ async lib(){if(window.supabase&&window.supabase.createClient)return window.supabase;
+  await new Promise((res,rej)=>{const s=document.createElement('script');s.src=SB_LIB;s.onload=res;s.onerror=()=>rej(new Error('수파베이스 라이브러리를 불러오지 못했습니다(인터넷 연결 확인)'));document.head.appendChild(s)});return window.supabase},
+ async init(){const c=this.cfg();if(!c||!c.url||!c.key)return false;const lib=await this.lib();
+  this.client=lib.createClient(c.url.trim(),c.key.trim(),{auth:{persistSession:true,autoRefreshToken:true,storageKey:LS+'-supa-auth'}});
+  const {data}=await this.client.auth.getSession();this.user=data.session?.user||null;return this.on},
+ row(id,kind,data,t){return{user_id:this.user.id,id,kind,data,updated_at:new Date(t||Date.now()).toISOString()}},
+ async putRec(r){if(!this.on)return;try{const {error}=await this.client.from(SB_TABLE).upsert(this.row(r.id,'contract',JSON.parse(JSON.stringify(r)),r.updatedAt),{onConflict:'user_id,id'});if(error)throw error;this.ok()}catch(e){this.mark('put',r.id);this.fail(e)}},
+ async delRec(id){if(!this.on)return;try{const {error}=await this.client.from(SB_TABLE).delete().eq('id',id);if(error)throw error;this.ok()}catch(e){this.mark('del',id);this.fail(e)}},
+ async putSet(){if(!this.on)return;try{const {error}=await this.client.from(SB_TABLE).upsert(this.row('settings','settings',JSON.parse(JSON.stringify(S))),{onConflict:'user_id,id'});if(error)throw error;this.ok()}catch(e){this.mark('set');this.fail(e)}},
+ ok(){this.last=new Date();this.err='';sbChip()},
+ fail(e){this.err=sbErr(e);sbChip()},
+ // 서버와 맞추기: 첫 연결 때만 이 기기 기록을 올리고, 이후로는 서버가 기준
+ async sync(){if(!this.on)return;const migKey=LS+'-supa-mig-'+this.user.id;
+  const {data,error}=await this.client.from(SB_TABLE).select('id,kind,data,updated_at');if(error){this.fail(error);throw error}
+  const srv=new Map(data.filter(x=>x.kind==='contract'&&x.data&&x.data.id).map(x=>[x.id,x.data]));const sset=data.find(x=>x.kind==='settings');
+  const p=this.pend();
+  for(const id of p.del){const {error:e}=await this.client.from(SB_TABLE).delete().eq('id',id);if(!e)srv.delete(id)}
+  const first=!lsGet(migKey,false);
+  for(const r of R.values()){const s=srv.get(r.id),t=r.updatedAt||0,st=s?(s.updatedAt||0):-1,pending=p.put.includes(r.id);
+   if((first&&t>st)||(pending&&t>=st)){const {error:e}=await this.client.from(SB_TABLE).upsert(this.row(r.id,'contract',JSON.parse(JSON.stringify(r)),r.updatedAt),{onConflict:'user_id,id'});if(e){this.fail(e);throw e}srv.set(r.id,r)}}
+  if((first&&!sset)||p.set){await this.putSet()}else if(sset&&sset.data)S=merge(sset.data);
+  lsSet(migKey,true);this.setPend({put:[],del:[],set:false});
+  R=new Map([...srv].map(([k,v])=>[k,structuredClone(v)]));Store.flush();this.ok()}
+};
+function sbErr(e){const m=String(e&&(e.message||e.error_description||e)||'');
+ if(/Invalid login/i.test(m))return '이메일 또는 비밀번호가 맞지 않습니다.';if(/Email not confirmed/i.test(m))return '이메일 인증이 안 됐습니다. 받은 메일의 링크를 누르거나, 대시보드에서 사용자를 확인 처리해 주세요.';
+ if(/relation .* does not exist|Could not find the table|PGRST205|42P01/i.test(m))return '테이블이 없습니다. 아래 ‘테이블 만들기’ SQL을 먼저 실행해 주세요.';
+ if(/permission denied|row-level security|42501/i.test(m))return '권한이 없습니다. SQL을 끝까지 실행했는지 확인해 주세요.';
+ if(/Invalid API key|No API key|JWT/i.test(m))return '공개 키가 맞지 않습니다. 대시보드 → Project Settings → API Keys에서 다시 복사해 주세요.';
+ if(/Failed to fetch|NetworkError|Load failed|라이브러리/i.test(m))return '수파베이스에 연결할 수 없습니다. 인터넷 연결과 프로젝트 URL을 확인해 주세요.';return '수파베이스 오류: '+m}
+function sbChip(){if(Store.mode==='db')return;const c=$('#chipStore');
+ if(Supa.on){c.textContent=Supa.err?'수파베이스 동기화 대기 — 이 기기에 임시 저장':`수파베이스 저장${Supa.last?' · '+pad(Supa.last.getHours())+':'+pad(Supa.last.getMinutes()):''}`}else c.textContent='이 컴퓨터 브라우저에 저장';
+ const st=$('#sbState');if(!st)return;st.className='sbstate'+(Supa.on?(Supa.err?' err':' on'):'');
+ st.querySelector('span').textContent=Supa.on?`${Supa.user.email} 로 연결됨${Supa.err?' — 동기화 실패, 다음 저장 때 다시 올립니다':''}`:'연결 안 됨 — 이 기기에만 저장 중';
+ ['sbSync','sbOut','sbLink'].forEach(id=>$('#'+id).hidden=!Supa.on);$('#sbSignup').hidden=Supa.on;$('#sbLogin').textContent=Supa.on?'다시 로그인':'연결하고 로그인';
+ if(Supa.err)$('#sbMsg').textContent=Supa.err}
+function sbAfterSync(){if(cur&&!dirty&&R.has(cur.id))load(structuredClone(R.get(cur.id)));else renderMsgs();renderList();renderSettings()}
+async function sbRun(){try{await Supa.sync();sbAfterSync()}catch(e){Supa.fail(e)}}
 function merge(s){const o=structuredClone(DEF_SET);if(s&&typeof s==='object'){Object.assign(o,s);o.items=Object.assign({},DEF_SET.items,s.items||{})}return o}
 
 /* ---------- 기록 ---------- */
@@ -522,6 +614,8 @@ function renderSettings(){$('#officeLine').textContent=`${S.office} · 대표 ${
  timeOpts($('#sFrom'),S.from,360,1320);timeOpts($('#sTo'),S.to,420,1380);
  $$('[data-s]').forEach(el=>{const v=S[el.dataset.s];if(el.type==='checkbox')el.checked=!!v;else el.value=v});
  $('#itemsBox').innerHTML=Object.keys(DEF_SET.items).map(k=>`<label class="f"><span>${k==='대리인'?'대리인 참석 시':k}</span><textarea data-it="${k}" style="min-height:76px">${esc(S.items[k])}</textarea></label>`).join('');
+ if(IN_ART){$('#sbBody').hidden=true;$('#sbLead').textContent='클로드 버전은 클로드 계정에 저장됩니다. 수파베이스 연동은 공개 사이트(dgu1998-bot.github.io/realestate-app/contract/)와 PC 파일 버전에서 동작합니다.'}
+ else{const c=Supa.cfg()||{};if(!$('#sbUrl').value)$('#sbUrl').value=c.url||'';if(!$('#sbKey').value)$('#sbKey').value=c.key||'';if(!$('#sbEmail').value)$('#sbEmail').value=Supa.user?.email||c.email||'';$('#sbSql').textContent=SB_SQL;sbChip()}
  $('#calLead').textContent=mcp?'이 페이지가 형님 구글 캘린더 커넥터로 직접 일정을 만듭니다. 처음 한 번은 허용을 눌러 주세요.':IN_ART?'구글 캘린더 커넥터를 쓸 수 없는 화면입니다. 확정 화면의 ‘구글 캘린더에 추가’ 링크로 저장합니다.':'PC 파일 버전은 ‘구글 캘린더에 추가’를 누르면 내용이 채워진 구글 캘린더 화면이 열립니다. 자동 저장은 클로드에 올린 버전에서 동작합니다.'}
 
 /* ---------- 공용 UI ---------- */
@@ -601,11 +695,41 @@ $('#btnExport').onclick=()=>{const data=JSON.stringify({app:'hoban-contract-sche
  if(IN_ART){const b=$('#exportBox');b.hidden=false;b.value=data;b.select();copy(data);toast('백업 내용을 복사했습니다. 메모장에 붙여 .json으로 저장하세요')}else dl(new Blob([data],{type:'application/json'}),`계약일정 백업 ${todayS()}.json`)};
 $('#btnSaveSet').onclick=async()=>{$$('[data-s]').forEach(el=>{const k=el.dataset.s;S[k]=el.type==='checkbox'?el.checked:['days','from','to','dur'].includes(k)?+el.value:el.value});
  $$('[data-it]').forEach(el=>S.items[el.dataset.it]=el.value);try{await Store.saveSet();$('#setNote').textContent='저장했습니다';renderSettings();renderMsgs()}catch(e){$('#setNote').textContent='저장 실패'}};
+/* ---------- 수파베이스 버튼 ---------- */
+const sbMsg=t=>$('#sbMsg').textContent=t;
+function sbForm(){const url=$('#sbUrl').value.trim().replace(/\/+$/,''),key=$('#sbKey').value.trim(),email=$('#sbEmail').value.trim(),pw=$('#sbPw').value;
+ if(!/^https:\/\/[^\s]+$/.test(url)||!key){sbMsg('프로젝트 URL(https://…supabase.co)과 공개 키를 넣어 주세요.');return null}
+ let secret=/^sb_secret_/.test(key);try{secret=secret||atob(key.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')).includes('service_role')}catch(e){}
+ if(secret){sbMsg('비밀 키(secret / service_role)는 넣으면 안 됩니다. 공개 키(Publishable 또는 anon)를 넣어 주세요.');return null}
+ if(!email||!pw){sbMsg('로그인 이메일과 비밀번호를 넣어 주세요.');return null}
+ return{url,key,email,pw}}
+$('#sbLogin').onclick=async()=>{const f=sbForm();if(!f)return;lsSet(LS+'-supa',{url:f.url,key:f.key,email:f.email});sbMsg('연결 중…');
+ try{await Supa.init();if(Supa.on&&Supa.user.email!==f.email){await Supa.client.auth.signOut();Supa.user=null}
+  if(!Supa.on){const {data,error}=await Supa.client.auth.signInWithPassword({email:f.email,password:f.pw});if(error)throw error;Supa.user=data.user}
+  $('#sbPw').value='';sbMsg('로그인했습니다. 기록을 맞추는 중…');await Supa.sync();sbAfterSync();sbMsg(`연결 완료 — 계약 ${R.size}건이 수파베이스와 맞춰졌습니다.`)}
+ catch(e){sbMsg(sbErr(e));sbChip()}};
+$('#sbSignup').onclick=async()=>{const f=sbForm();if(!f)return;if(f.pw.length<8){sbMsg('비밀번호는 8자 이상으로 정해 주세요.');return}lsSet(LS+'-supa',{url:f.url,key:f.key,email:f.email});sbMsg('계정 만드는 중…');
+ try{await Supa.init();const {data,error}=await Supa.client.auth.signUp({email:f.email,password:f.pw});if(error)throw error;$('#sbPw').value='';
+  if(data.session){Supa.user=data.session.user;await Supa.sync();sbAfterSync();sbMsg('계정을 만들고 연결했습니다.')}
+  else sbMsg('계정을 만들었습니다. 메일로 온 인증 링크를 누른 뒤 ‘연결하고 로그인’을 눌러 주세요. (대시보드 Authentication → Users에서 확인 처리해도 됩니다)')}
+ catch(e){sbMsg(sbErr(e))}};
+$('#sbSync').onclick=async()=>{sbMsg('동기화 중…');await sbRun();if(!Supa.err)sbMsg(`동기화 완료 — 계약 ${R.size}건`)};
+$('#sbOut').onclick=async()=>{const wipe=await ask('로그아웃합니다. 이 기기에 남은 계약 기록도 지울까요? (수파베이스에는 그대로 남습니다) 지우려면 확인, 남기려면 취소를 누르세요.');
+ try{await Supa.client.auth.signOut()}catch(e){}Supa.user=null;Supa.err='';
+ if(wipe){R=new Map();Store.flush();load(newRec())}sbChip();renderList();sbMsg(wipe?'로그아웃하고 이 기기 기록을 지웠습니다.':'로그아웃했습니다. 이제 이 기기에만 저장됩니다.')};
+$('#sbLink').onclick=()=>{const c=Supa.cfg();if(!c)return;const base=location.protocol.startsWith('http')?location.origin+location.pathname:'https://dgu1998-bot.github.io/realestate-app/contract/';
+ copy(base+'#supa='+btoa(unescape(encodeURIComponent(JSON.stringify({url:c.url,key:c.key})))));sbMsg('링크를 복사했습니다. 휴대폰에서 열면 URL과 공개 키가 채워지고, 로그인만 하면 됩니다. (비밀번호는 들어 있지 않습니다)')};
+$('#sbSqlCopy').onclick=()=>copy(SB_SQL);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Supa.on&&!dirty&&Date.now()-(Supa.last?Supa.last.getTime():0)>20000)sbRun()});
+window.addEventListener('online',()=>{if(Supa.on)sbRun()});
 window.addEventListener('hashchange',route);
 window.addEventListener('beforeunload',e=>{if(dirty&&Store.mode==='local'){saveCur()}});
 
 /* ---------- 시작 ---------- */
 $('#selType').innerHTML=Object.keys(TYPES).map(t=>`<option>${t}</option>`).join('');
+if(!IN_ART&&location.hash.startsWith('#supa=')){try{const c=JSON.parse(decodeURIComponent(escape(atob(location.hash.slice(6)))));
+ if(c&&/^https:\/\//.test(c.url)&&c.key){lsSet(LS+'-supa',{url:c.url,key:c.key});setTimeout(()=>toast('수파베이스 연결 정보를 받았습니다. 이메일·비밀번호로 로그인하세요'),300)}}catch(e){}
+ history.replaceState(null,'',location.pathname+location.search+'#office')}
 load(newRec());route();
 (async()=>{await Store.init();ready=true;
  $('#chipStore').textContent=Store.mode==='db'?'클로드 계정에 저장':'이 컴퓨터 브라우저에 저장';
@@ -614,6 +738,7 @@ load(newRec());route();
  const t=todayS(),open=[...R.values()].filter(r=>r.status==='조율중').sort((a,b)=>b.updatedAt-a.updatedAt)[0];
  if(!meaningful(cur)){const n=newRec();if(open&&Date.now()-open.updatedAt<3*864e5)load(structuredClone(open));else load(n)}
  renderSettings();route();
+ if(!IN_ART&&Supa.cfg()){try{if(await Supa.init()){await Supa.sync();sbAfterSync()}else sbChip()}catch(e){Supa.fail(e)}}
  const today=[...R.values()].filter(r=>r.status==='확정'&&r.confirmed?.date===t);if(today.length)toast(`오늘 계약 ${today.length}건이 있습니다`)})();
 }
 </script>
