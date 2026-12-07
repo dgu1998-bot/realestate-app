@@ -294,7 +294,7 @@ details.sql pre{overflow-x:auto;background:var(--bg);padding:12px;border-radius:
 </style>
 <div class="card" id="sbCard">
   <h2>수파베이스 (클라우드 저장)</h2>
-  <p class="lead" id="sbLead">연결하면 계약 기록이 수파베이스에 저장되어 PC와 휴대폰에서 같은 내용을 봅니다. 본인 계정으로 로그인한 사람만 자기 기록을 읽고 쓸 수 있습니다.</p>
+  <p class="lead" id="sbLead">형님 수파베이스(gagyeoyak-writer 프로젝트)의 연결 정보가 미리 들어 있습니다. 이메일·비밀번호로 로그인만 하면 계약 기록이 수파베이스에 저장되고 PC와 휴대폰에서 같은 내용을 봅니다. 본인 계정으로 로그인한 사람만 자기 기록을 읽고 쓸 수 있습니다.</p>
   <div id="sbBody">
   <div class="sbstate" id="sbState"><i></i><span>연결 안 됨 — 이 기기에만 저장 중</span></div>
   <div class="grid2">
@@ -305,8 +305,8 @@ details.sql pre{overflow-x:auto;background:var(--bg);padding:12px;border-radius:
   </div>
   <div class="row" style="margin-top:12px"><button class="btn pri" id="sbLogin">연결하고 로그인</button><button class="btn" id="sbSignup">처음이면 계정 만들기</button><button class="btn" id="sbSync" hidden>지금 동기화</button><button class="btn" id="sbLink" hidden>다른 기기 연결 링크 복사</button><button class="btn ghost" id="sbOut" hidden>로그아웃</button></div>
   <p class="small muted" id="sbMsg" style="margin:10px 0 0"></p>
-  <details class="sql"><summary>처음 한 번: 수파베이스에 테이블 만들기 (SQL)</summary>
-   <p class="small">수파베이스 대시보드 → SQL Editor → New query에 아래를 붙여넣고 Run을 누르세요.</p>
+  <details class="sql"><summary>참고: 저장 테이블 구조 (이미 만들어 둠)</summary>
+   <p class="small">형님 프로젝트에 이미 만들어 두었습니다. 다른 프로젝트로 옮길 때만 SQL Editor에서 실행하세요.</p>
    <pre id="sbSql"></pre><button class="btn sm" id="sbSqlCopy">SQL 복사</button></details>
   </div>
 </div>
@@ -385,9 +385,10 @@ const Store={mode:'local',col:null,
  flush(){try{localStorage.setItem(LS,JSON.stringify({settings:S,records:[...R.values()]}))}catch(e){toast('이 브라우저에서는 저장이 막혀 있습니다. 백업 내보내기를 이용하세요.')}}
 };
 /* ---------- 수파베이스 동기화 ---------- */
-const SB_TABLE='contract_records',SB_LIB='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.1/dist/umd/supabase.js';
+const SB_DEFAULT={url:'https://fhdijrzvqdrwnqvvcbpr.supabase.co',key:'sb_publishable_i80HWVeQdSkj7MBx6UWJLw_h8SVOzDi'};
+const SB_TABLE='contract_schedules',SB_LIB='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.1/dist/umd/supabase.js';
 const SB_SQL=`-- 계약 일정 조율 앱 저장 테이블
-create table if not exists public.contract_records (
+create table if not exists public.contract_schedules (
   user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
   id text not null,
   kind text not null default 'contract',
@@ -397,17 +398,17 @@ create table if not exists public.contract_records (
 );
 
 -- 본인 기록만 읽고 쓰기 (행 단위 보안)
-alter table public.contract_records enable row level security;
-create policy "own select" on public.contract_records for select to authenticated using ((select auth.uid()) = user_id);
-create policy "own insert" on public.contract_records for insert to authenticated with check ((select auth.uid()) = user_id);
-create policy "own update" on public.contract_records for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
-create policy "own delete" on public.contract_records for delete to authenticated using ((select auth.uid()) = user_id);
-grant select, insert, update, delete on public.contract_records to authenticated;`;
+alter table public.contract_schedules enable row level security;
+create policy "own select" on public.contract_schedules for select to authenticated using ((select auth.uid()) = user_id);
+create policy "own insert" on public.contract_schedules for insert to authenticated with check ((select auth.uid()) = user_id);
+create policy "own update" on public.contract_schedules for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+create policy "own delete" on public.contract_schedules for delete to authenticated using ((select auth.uid()) = user_id);
+grant select, insert, update, delete on public.contract_schedules to authenticated;`;
 const lsGet=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const Supa={client:null,user:null,last:null,err:'',
  get on(){return !!(this.client&&this.user)},
- cfg(){return lsGet(LS+'-supa',null)},
+ cfg(){return lsGet(LS+'-supa',null)||SB_DEFAULT},
  pend(){return lsGet(LS+'-supa-pending',{put:[],del:[],set:false})},
  setPend(p){lsSet(LS+'-supa-pending',p)},
  mark(kind,id){const p=this.pend();if(kind==='put'&&!p.put.includes(id))p.put.push(id);if(kind==='del'){p.put=p.put.filter(x=>x!==id);if(!p.del.includes(id))p.del.push(id)}if(kind==='set')p.set=true;this.setPend(p)},
@@ -437,7 +438,7 @@ const Supa={client:null,user:null,last:null,err:'',
 };
 function sbErr(e){const m=String(e&&(e.message||e.error_description||e)||'');
  if(/Invalid login/i.test(m))return '이메일 또는 비밀번호가 맞지 않습니다.';if(/Email not confirmed/i.test(m))return '이메일 인증이 안 됐습니다. 받은 메일의 링크를 누르거나, 대시보드에서 사용자를 확인 처리해 주세요.';
- if(/relation .* does not exist|Could not find the table|PGRST205|42P01/i.test(m))return '테이블이 없습니다. 아래 ‘테이블 만들기’ SQL을 먼저 실행해 주세요.';
+ if(/relation .* does not exist|Could not find the table|PGRST205|42P01/i.test(m))return '저장 테이블을 찾을 수 없습니다. 아래 테이블 구조 SQL을 SQL Editor에서 실행해 주세요.';
  if(/permission denied|row-level security|42501/i.test(m))return '권한이 없습니다. SQL을 끝까지 실행했는지 확인해 주세요.';
  if(/Invalid API key|No API key|JWT/i.test(m))return '공개 키가 맞지 않습니다. 대시보드 → Project Settings → API Keys에서 다시 복사해 주세요.';
  if(/Failed to fetch|NetworkError|Load failed|라이브러리/i.test(m))return '수파베이스에 연결할 수 없습니다. 인터넷 연결과 프로젝트 URL을 확인해 주세요.';return '수파베이스 오류: '+m}
